@@ -53,6 +53,9 @@ function rowToProduct(item: any): Product {
   };
 }
 
+const getPromotion = cache(getStorewidePromotion);
+const getReviewStats = cache(() => getPublicReviewStats().catch(() => null));
+
 const getProduct = cache(async (id: string): Promise<Product | null> => {
   if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1 || Number(id) > 2147483647) notFound();
   try {
@@ -66,13 +69,10 @@ const getProduct = cache(async (id: string): Promise<Product | null> => {
     if (error) throw error;
     if (!data) return null;
     const [percent, stats] = await Promise.all([
-      getStorewidePromotion(),
-      getPublicReviewStats().catch(() => {
-        console.error('[Reviews] Product review summary unavailable.');
-        return {};
-      }),
+      getPromotion(),
+      getReviewStats(),
     ]);
-    return { ...applyStorewidePromotion(rowToProduct(data), percent), ...((stats as Record<string, { rating: number; reviews: number }>)[String(data.id)] || { rating: 0, reviews: 0 }) };
+    return { ...applyStorewidePromotion(rowToProduct(data), percent), ...(stats?.[String(data.id)] || { rating: 0, reviews: 0 }) };
   } catch {
     throw new Error('Unable to load product.');
   }
@@ -178,6 +178,38 @@ function buildProductJsonLd(product: Product, id: string) {
   };
 }
 
+async function getRelatedProducts(product: Product): Promise<Product[] | undefined> {
+  if (!product.category) return [];
+  try {
+    const matching = () => supabase.from('products').select('*')
+      .eq('category', product.category).eq('status', 'live').gt('stock', 0);
+    // Nearby IDs give each product a different set of links. Wrap to the
+    // start of the category when there are fewer than four following IDs.
+    const { data: following, error } = await matching().gt('id', product.id)
+      .order('id', { ascending: true }).limit(4);
+    if (error) throw error;
+    const rows: Record<string, unknown>[] = following ?? [];
+    if (rows.length < 4) {
+      const { data, error: wrapError } = await matching().lt('id', product.id)
+        .order('id', { ascending: true }).limit(4 - rows.length);
+      if (wrapError) throw wrapError;
+      rows.push(...(data ?? []));
+    }
+    if (!rows.length) return [];
+    const [percent, stats] = await Promise.all([
+      getPromotion(),
+      getReviewStats(),
+    ]);
+    return rows.map(row => {
+      const related = applyStorewidePromotion(rowToProduct(row), percent);
+      return { ...related, ...(stats?.[String(related.id)] ?? { rating: 0, reviews: 0 }) };
+    });
+  } catch {
+    console.error('[Product] Related products unavailable.');
+    return undefined;
+  }
+}
+
 export default async function ProductPage({ params }: { params: any }) {
   const resolvedParams = await params;
   const product = await getProduct(resolvedParams.id);
@@ -187,6 +219,7 @@ export default async function ProductPage({ params }: { params: any }) {
   }
 
   const jsonLd = buildProductJsonLd(product, resolvedParams.id);
+  const relatedProducts = await getRelatedProducts(product);
 
   return (
     <>
@@ -194,7 +227,7 @@ export default async function ProductPage({ params }: { params: any }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProductDetailClient product={product} />
+      <ProductDetailClient product={product} relatedProducts={relatedProducts} />
     </>
   );
 }

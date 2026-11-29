@@ -1,3 +1,4 @@
+vi.mock('@/lib/get-storewide-promotion', () => ({ getStorewidePromotion: async () => 15 }));
 vi.mock('@/lib/public-review-stats', () => ({ getPublicReviewStats: async () => ({}) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ data: null as Record<string, unknown> | null, error: null as unknown, reject: false, missing: 0 }));
@@ -6,6 +7,8 @@ vi.mock('@/lib/supabase', () => ({ supabaseAdmin: { from: () => {
   const filters: Array<[string, unknown]> = [];
   q.select = () => q;
   q.eq = (column: string, value: unknown) => { filters.push([column, value]); return q; };
+  q.gt = q.lt = q.order = () => q;
+  q.limit = async () => ({ data: [{ id: 2, title: 'Related', vendor: 'Preview', price: 100, category: 'visage', stock: 5, status: 'live', buying_cost: 42 }], error: null });
   q.maybeSingle = () => state.reject ? Promise.reject(new Error('private network details')) : Promise.resolve({
     data: state.data && filters.every(([column, value]) => state.data![column] === value) ? state.data : null,
     error: state.error,
@@ -19,6 +22,12 @@ const request = () => ({ params: Promise.resolve({ id: '1' }) });
 beforeEach(() => { state.data = { id: 1, title: 'Preview', vendor: 'Preview', price: 100, category: 'visage', stock: 5, status: 'live' }; state.error = null; state.reject = false; state.missing = 0; });
 describe('product detail database boundary', () => {
   it('renders an existing product', async () => { await expect(ProductPage(request())).resolves.toBeDefined(); expect(state.missing).toBe(0); });
+  it('supplies related products at render time with storefront prices', async () => {
+    const output = await ProductPage(request());
+    const related = output.props.children[1].props.relatedProducts;
+    expect(related[0]).toMatchObject({ id: 2, price: 85 });
+    expect(related[0]).not.toHaveProperty('buyingCost');
+  });
   it('returns notFound only for a confirmed missing row', async () => { state.data = null; await expect(ProductPage(request())).rejects.toThrow('NEXT_NOT_FOUND'); expect(state.missing).toBe(1); });
   it('does not expose a draft through privileged product reads', async () => {
     state.data = { ...state.data, status: 'draft' };

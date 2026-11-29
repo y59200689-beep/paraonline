@@ -23,11 +23,12 @@ import { PRODUCT_IMAGE_FALLBACK, shouldBypassNextImageOptimization } from '@/lib
 
 interface ProductDetailClientProps {
   product: Product;
+  relatedProducts?: Product[];
 }
 
 const placeholderSvg = PRODUCT_IMAGE_FALLBACK;
 
-export default function ProductDetailClient({ product }: ProductDetailClientProps) {
+export default function ProductDetailClient({ product, relatedProducts }: ProductDetailClientProps) {
   const router = useRouter();
   const [catalogReturnHref, setCatalogReturnHref] = useState('/products');
   useEffect(() => { setCatalogReturnHref(getCatalogReturnLocation()); }, []);
@@ -488,10 +489,11 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
   // Curated recommendations (same category, different product)
   const recommendedProducts = useMemo(() => {
+    if (relatedProducts) return relatedProducts;
     return products
       .filter(p => p.status === 'live' && Number(p.stock || 0) > 0 && p.category === product.category && p.id !== product.id)
       .slice(0, 4);
-  }, [product, products]);
+  }, [product, products, relatedProducts]);
 
   const shareProduct = () => {
     if (typeof navigator !== 'undefined' && navigator.share) {
