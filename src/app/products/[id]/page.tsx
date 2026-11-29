@@ -78,12 +78,6 @@ const getProduct = cache(async (id: string): Promise<Product | null> => {
   }
 });
 
-export async function generateStaticParams() {
-  const { data, error } = await supabase.from('products').select('id').eq('status', 'live').limit(20);
-  if (error) throw new Error('Unable to load product routes.');
-  return (data || []).map((item: { id: number }) => ({ id: item.id.toString() }));
-}
-
 export async function generateMetadata({ params }: { params: any }): Promise<Metadata> {
   const resolvedParams = await params;
   const product = await getProduct(resolvedParams.id);
