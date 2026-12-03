@@ -4,7 +4,7 @@ import { Manrope, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeScript } from "../components/ThemeScript";
 import { AppProviders } from "../context/AppProviders";
-import { AiAssistant } from "../components/AiAssistant";
+import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
 import { CodeSnippetInjector } from "../components/CodeSnippetInjector";
 import { triggerLazyCron } from "@/lib/lazy-cron";
 import { getPublicSettings } from "@/lib/get-public-settings";
@@ -153,7 +153,7 @@ export default async function RootLayout({
           <StorefrontPixels />
           <CodeSnippetInjector />
           {children}
-          <AiAssistant />
+          <FloatingWhatsApp />
         </AppProviders>
       </body>
     </html>
