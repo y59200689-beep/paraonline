@@ -19,13 +19,16 @@ export function FloatingWhatsApp() {
     || isCartOpen || isDiagnosticOpen || isScratchCardOpen) return null;
 
   const productPage = /^\/products\/[^/]+\/?$/.test(pathname ?? '');
+  const mobileBottom = productPage
+    ? 'bottom-[calc(9.75rem+env(safe-area-inset-bottom,0px))]'
+    : 'bottom-[calc(5rem+env(safe-area-inset-bottom,0px))]';
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={language === 'AR' ? 'راسلونا على واتساب' : 'Contactez-nous sur WhatsApp'}
-      className={`fixed right-4 z-50 grid h-14 w-14 place-items-center rounded-full motion-safe:transition-transform motion-safe:hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#087b50] sm:right-6 lg:bottom-6 ${productPage ? 'bottom-[9.75rem]' : 'bottom-20'}`}
+      className={`fixed right-4 z-50 grid h-14 w-14 place-items-center rounded-full motion-safe:transition-transform motion-safe:hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#087b50] sm:right-6 lg:bottom-6 ${mobileBottom}`}
     >
       <svg aria-hidden="true" viewBox="1 1 22 22" width="56" height="56" className="drop-shadow-md">
         <defs>
