@@ -22,7 +22,7 @@ export default async function NuxePage() {
   });
 
   return (
-    <ShopShell showDiagnosticWelcome={false}>
+    <ShopShell showDiagnosticWelcome={false} showFooterIntro={false}>
       <NuxePacks packs={packs} heroImage={heroImage} />
     </ShopShell>
   );

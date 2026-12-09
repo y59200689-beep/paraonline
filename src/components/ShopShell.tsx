@@ -34,9 +34,12 @@ interface ShopShellProps {
   hideFooter?: boolean;
   hideMobileNav?: boolean;
   showDiagnosticWelcome?: boolean;
+  showFooterIntro?: boolean;
 }
 
-export const ShopShell: React.FC<ShopShellProps> = ({ children, hideHeader, hideFooter, hideMobileNav = false, showDiagnosticWelcome = true }) => {
+export const ShopShell: React.FC<ShopShellProps> = ({
+  children, hideHeader, hideFooter, hideMobileNav = false, showDiagnosticWelcome = true, showFooterIntro = true,
+}) => {
   const { language } = useTranslation();
   (useLoyalty());
   const { cart, isCartOpen, setIsCartOpen } = useCart();
@@ -108,7 +111,7 @@ export const ShopShell: React.FC<ShopShellProps> = ({ children, hideHeader, hide
 
       {/* ── FLAGSHIP LUXURY FOOTER ─────────────────────────────────────── */}
       {!hideFooter && (
-        <StorefrontFooter onDiagnostic={() => setDiagnosticOpen(true)} />
+        <StorefrontFooter onDiagnostic={() => setDiagnosticOpen(true)} showIntro={showFooterIntro} />
       )}
 
       {/* ── Mobile Bottom Navigation ─────────────────────────────────── */}

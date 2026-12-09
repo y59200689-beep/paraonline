@@ -22,3 +22,9 @@ it('does not falsely confirm a newsletter subscription without a backend', () =>
   expect(screen.getByRole('status').textContent).toContain('pas encore disponible');
   expect(screen.queryByText('Merci, votre inscription est enregistrée.')).toBeNull();
 });
+it('keeps footer navigation available when the newsletter and service cards are omitted', () => {
+  render(<StorefrontFooter onDiagnostic={() => {}} showIntro={false} />);
+  expect(screen.queryByLabelText('Adresse e-mail pour la newsletter')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Produits sélectionnés' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Conditions de Vente' }).getAttribute('href')).toBe('/politiques/conditions-vente');
+});

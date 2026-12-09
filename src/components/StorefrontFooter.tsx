@@ -10,7 +10,7 @@ import { buildWhatsAppUrl } from '@/lib/whatsapp-link';
 import { SITE_CONTACT_EMAIL } from '@/lib/site-contact';
 import styles from './StorefrontFooter.module.css';
 
-export const StorefrontFooter = ({ onDiagnostic }: { onDiagnostic: () => void }) => {
+export const StorefrontFooter = ({ onDiagnostic, showIntro = true }: { onDiagnostic: () => void; showIntro?: boolean }) => {
   const { language } = useTranslation();
   const { settings } = useSettings();
   const ar = language === 'AR';
@@ -38,26 +38,30 @@ export const StorefrontFooter = ({ onDiagnostic }: { onDiagnostic: () => void })
   return <footer id="footer" className={styles.footer} dir={ar ? 'rtl' : 'ltr'}>
     <div className={styles.botanical} aria-hidden="true"><i /><i /><i /><i /></div>
     <div className={styles.container}>
-      <section className={styles.newsletter} aria-labelledby="footer-newsletter-title">
-        <div>
-          <span className={styles.badge}><Mail size={17} />{ar ? 'نصائح وعروض حصرية' : 'Conseils et offres exclusives'}</span>
-          <h2 id="footer-newsletter-title">{ar ? 'اكتشفي نصائحنا وعروضنا' : <>Recevez <em>nos conseils</em> et <span>nos offres</span></>}</h2>
-          <p>{ar ? 'الجمال والعناية والمستجدات في بريدك الإلكتروني.' : 'Beauté, bien-être et nouveautés directement dans votre boîte email.'}</p>
-          <p className={styles.secondary}>{ar ? 'انضمي إلى مجتمعنا لتكتشفي جديدنا.' : 'Rejoignez notre communauté et découvrez nos actualités.'}</p>
-          <ul className={styles.perks}>{(ar ? ['نصائح الجمال', 'المستجدات', 'عروض حصرية'] : ['Conseils beauté', 'Nouveautés', 'Offres exclusives']).map(label => <li key={label}><Check size={14} />{label}</li>)}</ul>
-        </div>
-        <form onSubmit={e => { e.preventDefault(); setNotice(true); }} className={styles.form}>
-          <p className={styles.signature}>{ar ? 'نعتني بك كل يوم' : 'Prendre soin de vous, chaque jour'}<Heart size={22} strokeWidth={1.3} /></p>
-          <div className={styles.formRow}>
-            <div className={styles.inputWrap}><Mail size={21} aria-hidden="true" /><label htmlFor="storefront-newsletter-email" className={styles.srOnly}>{ar ? 'البريد الإلكتروني للاشتراك' : 'Adresse e-mail pour la newsletter'}</label><input id="storefront-newsletter-email" type="email" autoComplete="email" required value={email} onChange={e => { setEmail(e.target.value); setNotice(false); }} placeholder={ar ? 'بريدك الإلكتروني…' : 'Votre adresse email…'} /></div>
-            <button className="public-cta" type="submit">{ar ? 'اشتركي الآن' : "S’inscrire"}<Send size={20} /></button>
-          </div>
-          {notice && <p className={styles.notice} role="status">{ar ? 'الاشتراك بالبريد غير متاح حالياً. راسلونا على' : 'L’inscription par email n’est pas encore disponible. Écrivez-nous à'} <a href={`mailto:${SITE_CONTACT_EMAIL}`} dir="ltr" className="font-semibold underline underline-offset-2">{SITE_CONTACT_EMAIL}</a>.</p>}
-          <p className={styles.privacy}><Lock size={15} /><span>{ar ? 'نستخدم بريدك فقط لإرسال الرسائل التي اشتركت فيها.' : 'Votre adresse email est uniquement utilisée pour nos communications.'}<br />{ar ? 'يمكنك إلغاء الاشتراك في أي وقت.' : 'Vous pouvez vous désinscrire à tout moment.'}</span></p>
-        </form>
-      </section>
-      <div className={styles.benefits}>{benefits.map((item, i) => <div className={styles.benefit} key={i}><span className={styles.benefitIcon}><item.icon size={29} strokeWidth={1.6} /></span><div><h3>{item.title}</h3>{item.desc && <p>{item.desc}</p>}</div></div>)}</div>
-      <div className={styles.navigation}>
+      {showIntro && (
+        <>
+          <section className={styles.newsletter} aria-labelledby="footer-newsletter-title">
+            <div>
+              <span className={styles.badge}><Mail size={17} />{ar ? 'نصائح وعروض حصرية' : 'Conseils et offres exclusives'}</span>
+              <h2 id="footer-newsletter-title">{ar ? 'اكتشفي نصائحنا وعروضنا' : <>Recevez <em>nos conseils</em> et <span>nos offres</span></>}</h2>
+              <p>{ar ? 'الجمال والعناية والمستجدات في بريدك الإلكتروني.' : 'Beauté, bien-être et nouveautés directement dans votre boîte email.'}</p>
+              <p className={styles.secondary}>{ar ? 'انضمي إلى مجتمعنا لتكتشفي جديدنا.' : 'Rejoignez notre communauté et découvrez nos actualités.'}</p>
+              <ul className={styles.perks}>{(ar ? ['نصائح الجمال', 'المستجدات', 'عروض حصرية'] : ['Conseils beauté', 'Nouveautés', 'Offres exclusives']).map(label => <li key={label}><Check size={14} />{label}</li>)}</ul>
+            </div>
+            <form onSubmit={e => { e.preventDefault(); setNotice(true); }} className={styles.form}>
+              <p className={styles.signature}>{ar ? 'نعتني بك كل يوم' : 'Prendre soin de vous, chaque jour'}<Heart size={22} strokeWidth={1.3} /></p>
+              <div className={styles.formRow}>
+                <div className={styles.inputWrap}><Mail size={21} aria-hidden="true" /><label htmlFor="storefront-newsletter-email" className={styles.srOnly}>{ar ? 'البريد الإلكتروني للاشتراك' : 'Adresse e-mail pour la newsletter'}</label><input id="storefront-newsletter-email" type="email" autoComplete="email" required value={email} onChange={e => { setEmail(e.target.value); setNotice(false); }} placeholder={ar ? 'بريدك الإلكتروني…' : 'Votre adresse email…'} /></div>
+                <button className="public-cta" type="submit">{ar ? 'اشتركي الآن' : "S’inscrire"}<Send size={20} /></button>
+              </div>
+              {notice && <p className={styles.notice} role="status">{ar ? 'الاشتراك بالبريد غير متاح حالياً. راسلونا على' : 'L’inscription par email n’est pas encore disponible. Écrivez-nous à'} <a href={`mailto:${SITE_CONTACT_EMAIL}`} dir="ltr" className="font-semibold underline underline-offset-2">{SITE_CONTACT_EMAIL}</a>.</p>}
+              <p className={styles.privacy}><Lock size={15} /><span>{ar ? 'نستخدم بريدك فقط لإرسال الرسائل التي اشتركت فيها.' : 'Votre adresse email est uniquement utilisée pour nos communications.'}<br />{ar ? 'يمكنك إلغاء الاشتراك في أي وقت.' : 'Vous pouvez vous désinscrire à tout moment.'}</span></p>
+            </form>
+          </section>
+          <div className={styles.benefits}>{benefits.map((item, i) => <div className={styles.benefit} key={i}><span className={styles.benefitIcon}><item.icon size={29} strokeWidth={1.6} /></span><div><h3>{item.title}</h3>{item.desc && <p>{item.desc}</p>}</div></div>)}</div>
+        </>
+      )}
+      <div className={`${styles.navigation}${showIntro ? '' : ` ${styles.navigationFirst}`}`}>
         <div className={styles.brand}>
           <Link href="/" className={styles.logo} aria-label={ar ? 'بارا ديفاين — الرئيسية' : 'Para Divine — Accueil'}><Image src="/para-divine-footer-logo.png" alt="Para Divine" width={1920} height={522} /></Link>
           <p>{ar ? 'متجركم للعناية بالبشرة والجمال في المغرب.' : 'Votre boutique de parapharmacie et de soins beauté au Maroc.'}</p>
