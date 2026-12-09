@@ -8,12 +8,27 @@ import { useCart } from '@/context/CartContext';
 import { Star, Heart, ShoppingCart } from 'lucide-react';
 import { useUi } from '@/context/UiContext';
 import Image from 'next/image';
-import { getOptimizedImageUrl } from '@/lib/image-optimizer';
-import { PRODUCT_IMAGE_FALLBACK } from '@/lib/public-images';
+import { getProductImageSources, PRODUCT_IMAGE_FALLBACK } from '@/lib/public-images';
 import { useHomepageBestSellers } from '@/lib/use-homepage-best-sellers';
 import { useSettings, type HomepageSectionItem } from '@/context/SettingsContext';
 import cardStyles from './TopRatedAsymmetricGrid.module.css';
 import styles from './BestSellersDualGrid.module.css';
+
+function BestSellerImage({ product, title }: { product: Product; title: string }) {
+  const [failedImages, setFailedImages] = React.useState<string[]>([]);
+  const src = getProductImageSources(product.image, product.images)
+    .find((image) => !failedImages.includes(image)) || PRODUCT_IMAGE_FALLBACK;
+
+  return (
+    <Image
+      src={src}
+      alt={title}
+      fill
+      sizes="(max-width: 600px) 100px, 140px"
+      onError={() => setFailedImages((failed) => [...failed, src])}
+    />
+  );
+}
 
 const cleanTitle = (title: string) => {
   return title
@@ -88,14 +103,13 @@ export const BestSellersDualGrid: React.FC<{ sections?: HomepageSectionItem[] }>
           {allProducts.map(product => {
             const title = cleanTitle(isRTL ? product.name || product.title : product.nameFr || product.title);
             const favorite = isInWishlist(product.id);
-            const unavailable = (product.stock ?? 0) <= 0;
             return (
               <article key={product.id} className={cardStyles.card}>
                 <button type="button" className={cardStyles.favorite} aria-label={(isRTL ? 'المفضلة: ' : 'Favoris : ') + title} aria-pressed={favorite} onClick={() => toggleWishlist(product)}>
                   <Heart size={18} fill={favorite ? 'currentColor' : 'none'} />
                 </button>
                 <button type="button" className={cardStyles.image} onClick={() => handleSelectProduct(product)} aria-label={(isRTL ? 'عرض ' : 'Voir ') + title}>
-                  <Image src={getOptimizedImageUrl(product.image) || PRODUCT_IMAGE_FALLBACK} alt={title} fill sizes="(max-width: 600px) 100px, 140px" />
+                  <BestSellerImage product={product} title={title} />
                 </button>
                 <div className={cardStyles.content}>
                   <div className={cardStyles.identity}><span data-product-brand className={cardStyles.vendor}>{product.vendor}</span></div>
@@ -111,9 +125,9 @@ export const BestSellersDualGrid: React.FC<{ sections?: HomepageSectionItem[] }>
                       <strong>{product.price.toFixed(2)} DH</strong>
                       {product.comparePrice > product.price && <del>{product.comparePrice.toFixed(2)} DH</del>}
                     </div>
-                    <button type="button" className={`${cardStyles.add} public-cta`} disabled={unavailable} onClick={e => handleQuickAdd(product, e)}>
+                    <button type="button" className={`${cardStyles.add} public-cta`} onClick={e => handleQuickAdd(product, e)}>
                       <ShoppingCart size={18} aria-hidden="true" />
-                      {unavailable ? (isRTL ? 'غير متوفر' : 'Rupture de stock') : (isRTL ? 'إضافة إلى السلة' : 'Ajouter au panier')}
+                      {isRTL ? 'إضافة إلى السلة' : 'Ajouter au panier'}
                     </button>
                   </div>
                 </div>

@@ -1,7 +1,7 @@
 import { getStorewidePromotion } from '@/lib/get-storewide-promotion';
 import { applyStorewidePromotion, promotionalPriceLimit } from '@/lib/storewide-promotion';
 import { NextResponse } from 'next/server';
-import { Product } from '@/lib/data';
+import type { Product } from '@/lib/data';
 import { supabaseAdmin as supabase } from '@/lib/supabase-server';
 import { catalogCategoryForConcern, getCatalogConcerns, matchesCatalogConcern } from '@/lib/catalog-concerns';
 import { catalogCategoryFilter, normalizeCatalogCategoryId } from '@/lib/catalog-categories';
@@ -9,6 +9,18 @@ import { catalogBrandPrefix, sanitizeCatalogSearch } from '@/lib/catalog-brand-m
 import { getCachedCatalogFacets } from '@/lib/catalog-facets';
 import { searchStockResults } from '@/lib/search-stock-results';
 import { applyCatalogSort, isValidCatalogPageParam, type CatalogSort } from '@/lib/catalog-pagination';
+import { BEST_SELLERS_LIMIT } from '@/lib/homepage-best-sellers';
+import {
+  homepageBrandKey,
+  homepageBrandSearchTerm,
+  homepageProductIds,
+  homepageSelectionMode,
+  isHomepageProductAvailable,
+  selectHomepageProductSlots,
+  type HomepageSelection,
+} from '@/lib/homepage-product-selection';
+import { getPublicReviewStats } from '@/lib/public-review-stats';
+import { mapProduct } from '@/lib/map-catalog-product';
 
 // Catalogue data is operational data. Never allow a transient empty response
 // to become a Vercel edge-cache entry for every storefront visitor.
@@ -47,52 +59,77 @@ const normalizeIngredientKey = (value: string) => value
   .replace(/[^a-z0-9]+/g, '_')
   .replace(/^_|_$/g, '');
 
-function mapProduct(item: Record<string, unknown>): Product {
-  const category = item.category as string;
-  const baseProduct: Partial<Product> = {
-    id: item.id as number,
-    title: item.title as string,
-    name: (item.name as string) || undefined,
-    nameFr: (item.name_fr as string) || undefined,
-    vendor: item.vendor as string,
-    image: item.image as string,
-    images: (item.images as string[]) || [],
-    price: Number(item.price),
-    comparePrice: Number((item.compare_price as number) || item.price),
-    category,
-    categories: Array.isArray(item.categories) && item.categories.length > 0
-      ? item.categories as string[]
-      : [category],
-    tags: (item.tags as string[]) || [],
-    rating: Number(item.rating || 0),
-    reviews: Number(item.reviews || 0),
-    description: (item.description as string) || '',
-    ingredients: (item.ingredients as string) || '',
-    usage: (item.usage as string) || '',
-    stock: item.stock !== null && item.stock !== undefined ? Number(item.stock) : 100,
-    sku: (item.sku as string) || undefined,
-    points: item.points !== null && item.points !== undefined ? Number(item.points) : 0,
-    status: item.status === 'live' ? 'live' : 'draft',
-    // Public products are already limited to live catalogue records. Keep the
-    // face-product signal compatible with existing databases that have not
-    // added the optional `is_face_product` column yet.
-    isFaceProduct: item.is_face_product === true || [item.category, ...(Array.isArray(item.categories) ? item.categories : [])]
-      .filter(Boolean)
-      .some((category) => /(^|\\s)(visage|face|skincare|soin visage)(\\s|$)/i.test(String(category))),
-    recommendationStatus: item.recommendation_status === 'rejected'
-      ? 'rejected'
-      : item.recommendation_status === 'draft'
-        ? 'draft'
-        : 'approved',
-    routineRoles: Array.isArray(item.routine_roles) ? item.routine_roles as Product['routineRoles'] : [],
-    suitableSkinTypes: Array.isArray(item.suitable_skin_types) ? item.suitable_skin_types as Product['suitableSkinTypes'] : [],
-    suitableConcerns: Array.isArray(item.suitable_concerns) ? item.suitable_concerns as Product['suitableConcerns'] : [],
-    sensitivityLevels: Array.isArray(item.sensitivity_levels) ? item.sensitivity_levels as Product['sensitivityLevels'] : [],
-    activeStrength: (item.active_strength as Product['activeStrength']) || undefined,
-    timeOfDay: Array.isArray(item.time_of_day) ? item.time_of_day as Product['timeOfDay'] : [],
-  };
+const TOP_RATED_LIMIT = 7;
 
-  return baseProduct as Product;
+async function getHomepageProductSelection(params: URLSearchParams, mode: HomepageSelection, percent: number) {
+  const liveProducts = () => supabase.from('products').select(PUBLIC_PRODUCT_COLUMNS).eq('status', 'live');
+  const mapHomepageProduct = (row: Record<string, unknown>) =>
+    applyStorewidePromotion(mapProduct({ ...row, stock: row.stock ?? 0 }), percent);
+  const excluded = new Set(homepageProductIds(params.get('excludeIds'), 100));
+  const ids = homepageProductIds(params.get('ids'), 50).filter(id => !excluded.has(id));
+  const stats = mode === 'top-rated' ? await getPublicReviewStats() : undefined;
+  const rankedReviewIds = (reviewIds: number[]) => reviewIds.filter(id => stats?.[id]).sort((a, b) =>
+    stats![b].rating - stats![a].rating || stats![b].reviews - stats![a].reviews || a - b);
+
+  async function readProducts(query: ReturnType<typeof liveProducts>): Promise<Product[]> {
+    const { data, error } = await query;
+    if (error || !data) throw error || new Error('Homepage products unavailable');
+    return (data as Record<string, unknown>[]).map(mapHomepageProduct);
+  }
+
+  if (stats && !ids.length) {
+    const rankedIds = rankedReviewIds(Object.keys(stats).map(Number));
+    const available: Product[] = [];
+    for (let offset = 0; offset < rankedIds.length && available.length < TOP_RATED_LIMIT; offset += 50) {
+      const batch = rankedIds.slice(offset, offset + 50);
+      const byId = new Map((await readProducts(liveProducts().gt('stock', 0).in('id', batch)))
+        .map(product => [product.id, product]));
+      available.push(...batch.flatMap(id => {
+        const product = byId.get(id);
+        return product ? [{ ...product, ...stats[id] }] : [];
+      }));
+    }
+    return available.slice(0, TOP_RATED_LIMIT);
+  }
+
+  const pinnedIds = stats ? rankedReviewIds(ids)
+    : mode === 'best-sellers' ? ids.slice(0, BEST_SELLERS_LIMIT) : ids;
+  const originals = pinnedIds.length ? await readProducts(liveProducts().in('id', pinnedIds)) : [];
+  const byId = new Map(originals.map(product => [product.id, product]));
+  const pinned = pinnedIds.flatMap(id => {
+    const product = byId.get(id);
+    return product ? [product] : [];
+  }).slice(0, stats ? TOP_RATED_LIMIT : pinnedIds.length);
+
+  const brands = new Map(pinned.filter(product => !isHomepageProductAvailable(product) && homepageBrandKey(product.vendor))
+    .map(product => [homepageBrandKey(product.vendor), homepageBrandSearchTerm(product.vendor)]));
+  const alternatives = (await Promise.all([...brands].map(async ([brand, term]) => {
+    if (!term) return [];
+    const matches: Product[] = [];
+    for (let from = 0; ; from += 1000) {
+      const batch = await readProducts(liveProducts().gt('stock', 0).filter('vendor', 'ilike', `%${term}%`)
+        .order('id', { ascending: true }).range(from, from + 999));
+      matches.push(...batch.filter(product => homepageBrandKey(product.vendor) === brand
+        && !excluded.has(product.id) && (!stats || stats[product.id])));
+      if (batch.length < 1000) break;
+    }
+    return matches;
+  }))).flat().sort((a, b) => (stats?.[b.id]?.rating ?? 0) - (stats?.[a.id]?.rating ?? 0)
+    || (stats?.[b.id]?.reviews ?? b.reviews) - (stats?.[a.id]?.reviews ?? a.reviews)
+    || (b.stock ?? 0) - (a.stock ?? 0) || a.id - b.id);
+  const products = selectHomepageProductSlots(pinned, alternatives, mode);
+
+  if (stats) return products.map(product => ({ ...product, ...stats[product.id] }));
+  const remaining = BEST_SELLERS_LIMIT - pinnedIds.length;
+  if (mode !== 'best-sellers' || remaining <= 0) return products;
+
+  const skipIds = [...new Set([...excluded, ...pinnedIds, ...products.map(product => product.id)])];
+  let fallbackQuery = liveProducts().gt('stock', 0);
+  if (skipIds.length) fallbackQuery = fallbackQuery.not('id', 'in', `(${skipIds.join(',')})`);
+  const fallback = await readProducts(applyCatalogSort(
+    fallbackQuery.order('reviews', { ascending: false, nullsFirst: false }), 'popular',
+  ).range(0, remaining - 1));
+  return [...products, ...fallback];
 }
 
 function customConcernFilter(concern: { keywords?: string[]; ingredientKeywords?: string[]; productIds?: number[] }) {
@@ -144,6 +181,13 @@ export async function GET(request: Request) {
 
   try {
     const percent = await getStorewidePromotion();
+    const homepageSelection = homepageSelectionMode(searchParams.get('homepageSelection'));
+    if (homepageSelection) {
+      const products = await getHomepageProductSelection(searchParams, homepageSelection, percent);
+      return NextResponse.json({ success: true, products }, {
+        headers: { 'Cache-Control': 'no-store, max-age=0' },
+      });
+    }
     if (facetsOnly) {
       const facets = await getCachedCatalogFacets(percent);
       return NextResponse.json(

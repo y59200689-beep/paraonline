@@ -14,7 +14,7 @@ export const LaRochePosaySSection: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/products?vendor=La+Roche-Posay&limit=100')
+    fetch('/api/products?vendor=La+Roche-Posay&limit=100&inStock=true', { cache: 'no-store' })
       .then((r) => r.json())
       .then((data) => {
         setAllProducts(data.products ?? []);

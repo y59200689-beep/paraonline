@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE_URL}/products`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}/brand/nuxe`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${SITE_URL}/advice`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE_URL}/a-propos`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/politiques/conditions-vente`, changeFrequency: 'monthly', priority: 0.3 },

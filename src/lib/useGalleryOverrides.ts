@@ -7,8 +7,9 @@ export function useGalleryOverrides() {
   const { settings } = useSettings();
   const activeOverrides = settings?.galleryOverrides || {};
 
-  const getDisplayImage = (defaultSrc: string, ...keys: string[]) => {
-    for (const k of keys) {
+  const getDisplayImage = (defaultSrc: string, ...args: (string | { preserveSource: true })[]) => {
+    for (const k of args) {
+      if (typeof k !== 'string') continue;
       if (k && activeOverrides[k]) return activeOverrides[k];
     }
     if (defaultSrc) {
@@ -24,6 +25,7 @@ export function useGalleryOverrides() {
       if (filename && activeOverrides[`cat_${filename}`]) return activeOverrides[`cat_${filename}`];
       if (filename && activeOverrides[`concern_${filename}`]) return activeOverrides[`concern_${filename}`];
     }
+    if (args.some((arg) => typeof arg !== 'string' && arg.preserveSource)) return defaultSrc;
     const normalizedDefault = defaultSrc ? defaultSrc.replace(/\.png(\?.*)?$/i, '.webp$1') : defaultSrc;
     return getOptimizedImageUrl(normalizedDefault);
   };

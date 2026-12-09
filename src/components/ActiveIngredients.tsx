@@ -68,16 +68,12 @@ type IngredientPage = {
   pagination: IngredientPagination;
 };
 
-const ingredientPageCache = new Map<string, IngredientPage>();
 const ingredientPageRequests = new Map<string, Promise<IngredientPage>>();
 
 const ingredientPageKey = (ingredient: string, page: number) => `${ingredient}:${page}`;
 
 async function loadIngredientPage(ingredient: string, page: number): Promise<IngredientPage> {
   const key = ingredientPageKey(ingredient, page);
-  const cached = ingredientPageCache.get(key);
-  if (cached) return cached;
-
   const pending = ingredientPageRequests.get(key);
   if (pending) return pending;
 
@@ -87,6 +83,7 @@ async function loadIngredientPage(ingredient: string, page: number): Promise<Ing
       page: String(page),
       limit: String(BATCH_SIZE),
       sort: 'alphabetical',
+      inStock: 'true',
       railVersion: INGREDIENT_RAIL_CACHE_VERSION,
     });
     const response = await fetch(`/api/products?${params.toString()}`, { cache: 'no-store' });
@@ -97,7 +94,6 @@ async function loadIngredientPage(ingredient: string, page: number): Promise<Ing
       products: data.products || [],
       pagination: data.pagination || { total: 0, page, limit: BATCH_SIZE, totalPages: 1 },
     };
-    ingredientPageCache.set(key, result);
     return result;
   })();
 
@@ -126,11 +122,10 @@ export const ActiveIngredients: React.FC = () => {
     let cancelled = false;
 
     const loadIngredientProducts = async () => {
-      const cached = ingredientPageCache.get(ingredientPageKey(currentActive.query, page));
-      setIsLoading(!cached);
+      setIsLoading(true);
       setLoadError(false);
       try {
-        const result = cached || await loadIngredientPage(currentActive.query, page);
+        const result = await loadIngredientPage(currentActive.query, page);
         if (cancelled) return;
         setProducts(result.products);
         setPagination(result.pagination);

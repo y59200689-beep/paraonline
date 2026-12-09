@@ -93,6 +93,7 @@ export default function ContentSectionsClient({ initialSections }: { initialSect
   const { products: bestSellersPreview, isLoading: arePublicProductsLoading } = useHomepageBestSellers(
     isBestSellers ? settings.homepageSections : undefined,
     bestSellersSections,
+    isBestSellers,
   );
   const visibleBestSellerIds = new Set(bestSellersPreview.map(product => product.id));
   const missingBestSellerIds = selectedProductIds.filter(id => !visibleBestSellerIds.has(id));

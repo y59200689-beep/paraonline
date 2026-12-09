@@ -3,7 +3,6 @@
 import React, { useRef } from 'react';
 import { useTranslation } from '@/context/LanguageContext';
 import { ProductCard } from './ProductCard';
-import { useProducts } from '@/context/ProductsContext';
 import { Sparkles, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -23,8 +22,8 @@ const CONCERN_DEFAULTS = {
 
 const RAIL_PAGE_SIZE = 12;
 
-function useDermoRail(category: string, fallbackProducts: Product[]) {
-  const [products, setProducts] = React.useState<Product[]>(fallbackProducts);
+function useDermoRail(category: string) {
+  const [products, setProducts] = React.useState<Product[]>([]);
   const [page, setPage] = React.useState(1);
   const [hasMore, setHasMore] = React.useState(true);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -36,15 +35,15 @@ function useDermoRail(category: string, fallbackProducts: Product[]) {
         category,
         page: String(nextPage),
         limit: String(RAIL_PAGE_SIZE),
+        inStock: 'true',
       });
-      const response = await fetch(`/api/products?${params.toString()}`);
+      const response = await fetch(`/api/products?${params.toString()}`, { cache: 'no-store' });
       if (!response.ok) return;
 
       const data = await response.json();
       if (!data.success || !Array.isArray(data.products)) return;
 
-      // Apply the same category rules to API pages and the initial catalogue.
-      // Never fill a concern rail with unrelated products from a broad search.
+      // Keep the rail limited to products assigned to this concern's category.
       const relevant = (data.products as Product[]).filter(product => matchesCatalogCategoryPhrase(product, category));
       setProducts((current) => replace ? relevant : [...current, ...relevant.filter(product => !current.some(item => item.id === product.id))]);
       setPage(nextPage);
@@ -72,7 +71,6 @@ function useDermoRail(category: string, fallbackProducts: Product[]) {
 export const DermoCorner: React.FC = () => {
   const { language } = useTranslation();
   const isAR = language === 'AR';
-  const { products } = useProducts();
   const { getDisplayImage } = useGalleryOverrides();
 
   // Refs for horizontal scrolling
@@ -83,46 +81,12 @@ export const DermoCorner: React.FC = () => {
   const sootheScrollRef = useRef<HTMLDivElement>(null);
   const solarScrollRef = useRef<HTMLDivElement>(null);
 
-  const safeProducts = React.useMemo(() => (Array.isArray(products) ? products : []), [products]);
-
-  // This rail is category-backed: only catalogue products explicitly assigned
-  // to an "Acné" category may appear here.
-  const acneFallbackProducts = React.useMemo(() => {
-    return safeProducts
-      .filter((product) => product && matchesCatalogCategoryPhrase(product, 'acne'));
-  }, [safeProducts]);
-
-  const spotFallbackProducts = React.useMemo(() => {
-    return safeProducts
-      .filter((product) => product && matchesCatalogCategoryPhrase(product, 'anti tache'));
-  }, [safeProducts]);
-
-  const antiAgeFallbackProducts = React.useMemo(() => {
-    return safeProducts
-      .filter((product) => product && matchesCatalogCategoryPhrase(product, 'anti age'));
-  }, [safeProducts]);
-
-  const hydrateFallbackProducts = React.useMemo(() => {
-    return safeProducts
-      .filter((product) => product && matchesCatalogCategoryPhrase(product, 'secheresse'));
-  }, [safeProducts]);
-
-  const sootheFallbackProducts = React.useMemo(() => {
-    return safeProducts
-      .filter((product) => product && matchesCatalogCategoryPhrase(product, 'anti rougeur'));
-  }, [safeProducts]);
-
-  const solarFallbackProducts = React.useMemo(() => {
-    return safeProducts
-      .filter((product) => product && matchesCatalogCategoryPhrase(product, 'solaire'));
-  }, [safeProducts]);
-
-  const acneRail = useDermoRail('acne', acneFallbackProducts);
-  const spotRail = useDermoRail('anti tache', spotFallbackProducts);
-  const antiAgeRail = useDermoRail('anti age', antiAgeFallbackProducts);
-  const hydrateRail = useDermoRail('secheresse', hydrateFallbackProducts);
-  const sootheRail = useDermoRail('anti rougeur', sootheFallbackProducts);
-  const solarRail = useDermoRail('solaire', solarFallbackProducts);
+  const acneRail = useDermoRail('acne');
+  const spotRail = useDermoRail('anti tache');
+  const antiAgeRail = useDermoRail('anti age');
+  const hydrateRail = useDermoRail('secheresse');
+  const sootheRail = useDermoRail('anti rougeur');
+  const solarRail = useDermoRail('solaire');
 
   const handleScroll = (
     ref: React.RefObject<HTMLDivElement | null>,

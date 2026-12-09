@@ -8,7 +8,6 @@ import { useCart } from '@/context/CartContext';
 import { useTranslation } from '@/context/LanguageContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { Star, ShoppingCart, Eye, Heart, Sparkles } from 'lucide-react';
-import { getOptimizedImageUrl } from '@/lib/image-optimizer';
 import { useGalleryOverrides } from '@/lib/useGalleryOverrides';
 import { useAmPm } from '@/context/AmPmContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -16,7 +15,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useUi } from '@/context/UiContext';
 import Image from 'next/image';
 import { isDiagnosticProductEligible } from '@/lib/diagnostic-eligibility';
-import { PRODUCT_IMAGE_FALLBACK, shouldBypassNextImageOptimization } from '@/lib/public-images';
+import { getProductImageSources, PRODUCT_IMAGE_FALLBACK, shouldBypassNextImageOptimization } from '@/lib/public-images';
 
 interface ProductCardProps {
   product: Product;
@@ -75,8 +74,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenQuickVi
   useAmPm();
   const { diagnostic, triggerFlyToCart, setSelectedProduct } = useUi();
 
-  const [imgError, setImgError] = useState(false);
-  const [altImgError, setAltImgError] = useState(false);
+  const [failedImages, setFailedImages] = useState<string[]>([]);
+  const [loadedAlternate, setLoadedAlternate] = useState<string>();
   const [shouldLoadAlternateImage, setShouldLoadAlternateImage] = useState(false);
 
   const [isAdding, setIsAdding] = useState(false);
@@ -250,16 +249,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenQuickVi
 
   (getCategoryLabel());
 
-  const primaryImageSrc = (!product.image || imgError)
-    ? placeholderSvg
-    : galleryKeyPrefix
-      ? getDisplayImage(product.image, `${galleryKeyPrefix}_catalog_${product.id}_primary`)
-      : getOptimizedImageUrl(product.image);
-  const alternateImageSrc = (!product.images?.[1] || altImgError)
-    ? placeholderSvg
-    : galleryKeyPrefix
-      ? getDisplayImage(product.images[1], `${galleryKeyPrefix}_catalog_${product.id}_secondary`)
-      : getOptimizedImageUrl(product.images[1]);
+  const [cover, ...gallery] = getProductImageSources(product.image, product.images);
+  const override = cover && galleryKeyPrefix
+    ? getDisplayImage(cover, `${galleryKeyPrefix}_catalog_${product.id}_primary`, { preserveSource: true })
+    : cover;
+  const secondaryOverride = gallery[0] && galleryKeyPrefix
+    ? getDisplayImage(gallery[0], `${galleryKeyPrefix}_catalog_${product.id}_secondary`, { preserveSource: true })
+    : gallery[0];
+  const available = getProductImageSources(override, [cover, secondaryOverride, ...gallery])
+    .filter((source) => !failedImages.includes(source));
+  const [primaryImageSrc = placeholderSvg, alternateImageSrc] = available;
+  const showAlternate = shouldLoadAlternateImage && !singleImage && Boolean(alternateImageSrc);
+  const alternateReady = showAlternate && loadedAlternate === alternateImageSrc;
 
   const cleanTitle = (title: string) => {
     let clean = title.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -325,19 +326,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenQuickVi
             priority={priority}
             unoptimized={shouldBypassNextImageOptimization(primaryImageSrc)}
             className={`${styles.image} ${
-              shouldLoadAlternateImage && !singleImage && product.images && product.images.length > 1 ? 'group-hover:opacity-0 group-hover:blur-[1.5px]' : ''
+              alternateReady ? 'group-hover:opacity-0 group-hover:blur-[1.5px]' : ''
             }`}
-            onError={() => setImgError(true)}
+            onError={() => setFailedImages((failed) => [...failed, primaryImageSrc])}
           />
-          {shouldLoadAlternateImage && !singleImage && product.images && product.images.length > 1 && (
+          {showAlternate && alternateImageSrc && (
             <Image
               src={alternateImageSrc}
               alt={`${product.nameFr || product.name || product.title} Alternate`}
               width={300}
               height={300}
               unoptimized={shouldBypassNextImageOptimization(alternateImageSrc)}
-              className={`${styles.image} opacity-0 group-hover:opacity-100`}
-              onError={() => setAltImgError(true)}
+              className={`${styles.image} opacity-0 ${alternateReady ? 'group-hover:opacity-100' : ''}`}
+              onLoad={() => setLoadedAlternate(alternateImageSrc)}
+              onError={() => setFailedImages((failed) => [...failed, alternateImageSrc])}
             />
           )}
         </div>

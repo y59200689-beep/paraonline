@@ -4,12 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from '@/context/LanguageContext';
 import { Product } from '@/lib/data';
 import { useSettings } from '@/context/SettingsContext';
-import { useProducts } from '@/context/ProductsContext';
 import { Check, Sparkles, RefreshCw } from 'lucide-react';
 import { ProductCard } from './ProductCard';
 import { useUi } from '@/context/UiContext';
 import { Magnetic } from './Magnetic';
 import { RoutineDiagnosticIntro } from './RoutineDiagnosticIntro';
+import { homepageProductSelectionUrl, useHomepageProductSelection } from '@/lib/use-homepage-product-selection';
 
 
 
@@ -25,7 +25,6 @@ interface SkincareRoutineStepsProps {
 
 export const SkincareRoutineSteps: React.FC<SkincareRoutineStepsProps> = ({ onOpenQuickView, onOpenBundleDrawer }) => {
   const { language } = useTranslation();
-  const { products } = useProducts();
   const { settings } = useSettings();
   const routine = settings.homepageSections?.routineProductIds;
   const { diagnostic, setDiagnostic, setDiagnosticOpen, setSelectedProduct } = useUi();
@@ -108,7 +107,10 @@ export const SkincareRoutineSteps: React.FC<SkincareRoutineStepsProps> = ({ onOp
   ];
 
   const activeStepInfo = activeStep >= 0 ? STEPS_DATA[activeStep] : STEPS_DATA[0];
-  const stepProducts = activeStep >= 0 ? products.filter(p => activeStepInfo.productIds.includes(p.id)) : [];
+  const step = (['cleanse', 'treat', 'protect'] as const)[activeStep];
+  const { products: stepProducts } = useHomepageProductSelection(step && activeStepInfo.productIds.length
+    ? homepageProductSelectionUrl(step, activeStepInfo.productIds)
+    : null);
 
   const isRTL = language === 'AR';
 

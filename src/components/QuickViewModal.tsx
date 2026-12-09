@@ -8,11 +8,10 @@ import { useCart } from '@/context/CartContext';
 import { useTranslation } from '@/context/LanguageContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { X, Star, ShoppingBag, Plus, Minus, Info, ShieldCheck, Sparkles, Coins, Lock } from 'lucide-react';
-import { getOptimizedImageUrl } from '@/lib/image-optimizer';
 import { useSettings } from '@/context/SettingsContext';
 import Image from 'next/image';
 import { useModalAccessibility } from '@/hooks/useModalAccessibility';
-import { PRODUCT_IMAGE_FALLBACK } from '@/lib/public-images';
+import { getProductImageSources, PRODUCT_IMAGE_FALLBACK } from '@/lib/public-images';
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -29,7 +28,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
 
   const [activeTab, setActiveTab] = useState<'desc' | 'ingredients' | 'usage' | 'reviews'>('desc');
   const [activeImage, setActiveImage] = useState('');
-  const [imgError, setImgError] = useState(false);
+  const [failedImages, setFailedImages] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [activeGlossaryTerm, setActiveGlossaryTerm] = useState<string | null>(null);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number; size: number }[]>([]);
@@ -162,7 +161,8 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
 
   useEffect(() => {
     if (product) {
-      setActiveImage(product.image);
+      setActiveImage('');
+      setFailedImages([]);
       setActiveTab('desc');
       setQuantity(1);
       setActiveGlossaryTerm(null);
@@ -186,10 +186,6 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
       setLiveProduct(null);
     }
   }, [product]);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [activeImage, product]);
 
   useEffect(() => {
     const handle = (e: MouseEvent) => {
@@ -300,7 +296,11 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
         {/* Image panel */}
         <div className="w-full md:w-1/2 p-6 bg-muted/30 flex flex-col gap-4 border-b md:border-b-0 md:border-r border-border/40 overflow-y-auto">
           {(() => {
-            const imageToRender = activeImage || product.image;
+            const availableImages = getProductImageSources(product.image, product.images)
+              .filter((image) => !failedImages.includes(image));
+            const imageToRender = availableImages.includes(activeImage)
+              ? activeImage
+              : availableImages[0] || PRODUCT_IMAGE_FALLBACK;
             return (
               <>
                 <div className="relative aspect-square w-full rounded-[10px] overflow-hidden bg-white border border-border/40 shadow-sm flex items-center justify-center">
@@ -310,18 +310,18 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                     </span>
                   )}
                   <Image
-                    src={imgError ? PRODUCT_IMAGE_FALLBACK : (imageToRender ? getOptimizedImageUrl(imageToRender) : PRODUCT_IMAGE_FALLBACK)}
+                    src={imageToRender}
                     alt={product.title}
                     fill
                     sizes="(max-width: 768px) 100vw, 50vw"
                     className="object-contain p-4 transition-all duration-300"
                     loading="eager"
-                    onError={() => setImgError(true)}
+                    onError={() => setFailedImages((failed) => [...failed, imageToRender])}
                   />
                 </div>
-                {product.images && product.images.length > 1 && (
+                {availableImages.length > 1 && (
                   <div className="flex gap-3 justify-center">
-                    {product.images.filter(img => img && img.trim() !== '').map((img, i) => (
+                    {availableImages.map((img, i) => (
                       <button
                         key={i}
                         onClick={() => setActiveImage(img)}
@@ -329,7 +329,8 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                         className={`w-14 h-14 rounded-[6px] overflow-hidden border-2 transition-all p-1 bg-white cursor-pointer ${imageToRender === img ? 'border-primary ring-2 ring-primary/10 shadow-md' : 'border-border/40 hover:border-accent'}`}
                       >
                         <Image
-                          src={img ? getOptimizedImageUrl(img) : PRODUCT_IMAGE_FALLBACK}
+                          src={img}
+                          onError={() => setFailedImages((failed) => [...failed, img])}
                           alt=""
                           width={56}
                           height={56}

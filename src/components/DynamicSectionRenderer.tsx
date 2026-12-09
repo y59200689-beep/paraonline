@@ -230,7 +230,7 @@ export function DynamicSectionRenderer({ sections }: DynamicSectionRendererProps
             return deferred(section.id, <TriplePromoBanners cards={section.settings?.promoCards} />);
 
           case 'topRated':
-            return deferred(section.id, <TopRatedAsymmetricGrid />);
+            return deferred(section.id, <TopRatedAsymmetricGrid pinnedProductIds={section.settings?.productIds} />);
 
           case 'bestSellers':
           case 'weeklySales': {

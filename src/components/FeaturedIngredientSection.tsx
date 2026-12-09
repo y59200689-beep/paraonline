@@ -168,7 +168,7 @@ function BrandRow({ brand, isAR }: { brand: (typeof BRANDS)[number]; isAR: boole
   const { getDisplayImage } = useGalleryOverrides();
 
   useEffect(() => {
-    fetch(`/api/products?vendor=${brand.vendorQuery}&limit=100`)
+    fetch(`/api/products?vendor=${brand.vendorQuery}&limit=100&inStock=true`, { cache: 'no-store' })
       .then((r) => r.json())
       .then((data) => {
         setBrandProducts((data.products ?? []).filter(brand.filterFn));

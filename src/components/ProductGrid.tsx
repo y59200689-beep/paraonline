@@ -15,6 +15,9 @@ import Link from 'next/link';
 
 import { useUi } from '@/context/UiContext';
 import { FEATURED_PRODUCT_LIMIT } from '@/lib/featured-products';
+import { fetchHomepageProductSelection, homepageProductSelectionUrl } from '@/lib/use-homepage-product-selection';
+
+const NO_PINNED_PRODUCTS: number[] = [];
 
 interface ProductGridProps {
   activeCategory: string;
@@ -23,7 +26,7 @@ interface ProductGridProps {
   pinnedProductIds?: number[];
 }
 
-export const ProductGrid: React.FC<ProductGridProps> = ({ activeCategory, onSelectCategory, onOpenQuickView, pinnedProductIds = [] }) => {
+export const ProductGrid: React.FC<ProductGridProps> = ({ activeCategory, onSelectCategory, onOpenQuickView, pinnedProductIds = NO_PINNED_PRODUCTS }) => {
   const { language } = useTranslation();
   const { amPmState } = useAmPm();
   const { 
@@ -53,20 +56,8 @@ export const ProductGrid: React.FC<ProductGridProps> = ({ activeCategory, onSele
         let list: Product[] = [];
         const isDefaultFilter = activeCategory === 'all' && activeConcern === 'all' && activeIngredient === 'all';
 
-        // The homepage featured grid must reflect the admin's curated selection
-        // exactly. Do not hide sold-out selections or fill missing slots with
-        // unrelated catalogue products.
         if (page === 1 && isDefaultFilter && pinnedProductIds.length > 0) {
-          const pinnedRes = await fetch(`/api/products?ids=${pinnedProductIds.slice(0, pageSize).join(',')}`, { cache: 'no-store' });
-          const pinnedData = await pinnedRes.json();
-          if (!pinnedRes.ok || !pinnedData.success || !pinnedData.products) {
-            throw new Error(pinnedData.error || 'Unable to load featured products');
-          }
-
-          const pinnedOrderMap = new Map(pinnedProductIds.map((id, index) => [id, index]));
-          list = (pinnedData.products as Product[])
-            .sort((a, b) => (pinnedOrderMap.get(a.id) ?? 999) - (pinnedOrderMap.get(b.id) ?? 999))
-            .slice(0, pageSize);
+          list = await fetchHomepageProductSelection(homepageProductSelectionUrl('featured', pinnedProductIds.slice(0, pageSize)));
 
           if (active) {
             setFilteredProducts(list);
@@ -125,6 +116,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({ activeCategory, onSele
         }
       } catch (err) {
         console.error("Failed to load products:", err);
+        if (active) setFilteredProducts([]);
       } finally {
         if (active) setIsLoading(false);
       }

@@ -33,9 +33,10 @@ interface ShopShellProps {
   hideHeader?: boolean;
   hideFooter?: boolean;
   hideMobileNav?: boolean;
+  showDiagnosticWelcome?: boolean;
 }
 
-export const ShopShell: React.FC<ShopShellProps> = ({ children, hideHeader, hideFooter, hideMobileNav = false }) => {
+export const ShopShell: React.FC<ShopShellProps> = ({ children, hideHeader, hideFooter, hideMobileNav = false, showDiagnosticWelcome = true }) => {
   const { language } = useTranslation();
   (useLoyalty());
   const { cart, isCartOpen, setIsCartOpen } = useCart();
@@ -211,10 +212,12 @@ export const ShopShell: React.FC<ShopShellProps> = ({ children, hideHeader, hide
       )}
 
       {/* Drawers & Modals */}
-      <DiagnosticWelcome
-        blocked={isCartOpen || isWishlistOpen || isDiagnosticOpen || isScratchCardOpen || selectedProduct !== null}
-        onStart={() => setDiagnosticOpen(true)}
-      />
+      {showDiagnosticWelcome && (
+        <DiagnosticWelcome
+          blocked={isCartOpen || isWishlistOpen || isDiagnosticOpen || isScratchCardOpen || selectedProduct !== null}
+          onStart={() => setDiagnosticOpen(true)}
+        />
+      )}
       {isCartOpen && (
         <CartDrawer
           isOpen

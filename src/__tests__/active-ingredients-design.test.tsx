@@ -29,4 +29,5 @@ it('filters real API results, pages in batches of six, and scopes the card varia
   expect(screen.getByRole('button', { name: 'Vitamine C' }).getAttribute('aria-pressed')).toBe('true');
   await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Lot 1 / 2'));
   expect(fetcher.mock.calls.every(([url]) => new URL(url, 'http://localhost').searchParams.get('limit') === '6')).toBe(true);
+  expect(fetcher.mock.calls.every(([url]) => new URL(url, 'http://localhost').searchParams.get('inStock') === 'true')).toBe(true);
 });

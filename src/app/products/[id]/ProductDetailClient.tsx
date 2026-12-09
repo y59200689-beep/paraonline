@@ -13,13 +13,12 @@ import { ProductCard } from '@/components/ProductCard';
 import { ShopShell } from '@/components/ShopShell';
 import { useUi } from '@/context/UiContext';
 import { Star, ShoppingBag, Plus, Minus, Info, ShieldCheck, Sparkles, Coins, Heart, Truck, ChevronDown, Share2, Award, Sparkle, Check, ArrowRight, Loader2 } from 'lucide-react';
-import { getOptimizedImageUrl } from '@/lib/image-optimizer';
 import Image from 'next/image';
 import Link from 'next/link';
 import { isCommerceFeatureEnabled } from '@/lib/feature-flags';
 import { isDiagnosticProductEligible } from '@/lib/diagnostic-eligibility';
 import { getCatalogReturnLocation } from '@/lib/catalog-return-location';
-import { PRODUCT_IMAGE_FALLBACK, shouldBypassNextImageOptimization } from '@/lib/public-images';
+import { getProductImageSources, PRODUCT_IMAGE_FALLBACK, shouldBypassNextImageOptimization } from '@/lib/public-images';
 
 interface ProductDetailClientProps {
   product: Product;
@@ -45,19 +44,20 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
   const productRedesign = isCommerceFeatureEnabled('productRedesign');
   const isDiagnosticEligible = isDiagnosticProductEligible(product);
 
+  const galleryImages = getProductImageSources(product.image, product.images);
+  const coverImage = galleryImages[0] || '';
+
   // Visual states
-  const [activeImage, setActiveImage] = useState(product.image);
-  const [displayImage, setDisplayImage] = useState(product.image);
+  const [activeImage, setActiveImage] = useState(coverImage);
+  const [displayImage, setDisplayImage] = useState(coverImage);
   const [isFading, setIsFading] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [activeVariant, setActiveVariant] = useState<any>(null);
   const [imgError, setImgError] = useState(false);
   const [failedGalleryImages, setFailedGalleryImages] = useState<string[]>([]);
 
-  const galleryImages = [...new Set([product.image, ...(product.images || [])]
-    .filter((image): image is string => typeof image === 'string' && image.trim().length > 0))];
-
   const handleMainImageError = () => {
+    if (imgError || !displayImage) return;
     setFailedGalleryImages((failed) => failed.includes(displayImage) ? failed : [...failed, displayImage]);
     const nextImage = galleryImages.find((image) => image !== displayImage && !failedGalleryImages.includes(image));
     if (nextImage) {
@@ -271,8 +271,9 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
 
   // Initialize selected image and variant
   useEffect(() => {
-    setActiveImage(product.image);
-    setDisplayImage(product.image);
+    const cover = getProductImageSources(product.image, product.images)[0] || '';
+    setActiveImage(cover);
+    setDisplayImage(cover);
     setFailedGalleryImages([]);
     setQuantity(1);
 
@@ -576,7 +577,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
 
                 {/* Main image with zoom scale filter */}
                 <Image 
-                  src={imgError ? placeholderSvg : (displayImage ? getOptimizedImageUrl(displayImage) : placeholderSvg)} 
+                  src={imgError ? placeholderSvg : (displayImage || placeholderSvg)}
                   alt={product.title} 
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -597,11 +598,11 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             </div>
 
             {/* Thumbnails list */}
-            {product.images && product.images.length > 1 && (
+            {galleryImages.length > 1 && (
               <div className="flex gap-4 justify-center">
-                {product.images.filter(img => img && img.trim() !== '').map((img, i) => (
+                {galleryImages.filter((img) => !failedGalleryImages.includes(img)).map((img) => (
                   <button
-                    key={i}
+                    key={img}
                     onClick={() => setActiveImage(img)}
                     className={`w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all p-1 bg-white cursor-pointer ${
                       activeImage === img 
@@ -610,7 +611,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                     }`}
                   >
                     <Image
-                      src={img ? getOptimizedImageUrl(img) : placeholderSvg}
+                      src={img}
                       alt=""
                       width={80}
                       height={80}
@@ -1240,7 +1241,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                       {/* Product Image */}
                       <div className="aspect-square bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 flex items-center justify-center overflow-hidden border border-slate-100 dark:border-slate-800 relative group">
                         <Image 
-                          src={getOptimizedImageUrl(stepProduct.image) || placeholderSvg} 
+                          src={getProductImageSources(stepProduct.image, stepProduct.images)[0] || placeholderSvg}
                           alt={stepProduct.title} 
                           fill
                           sizes="(max-width: 640px) 50vw, 25vw"

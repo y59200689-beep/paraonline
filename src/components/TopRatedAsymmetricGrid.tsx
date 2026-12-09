@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { Product } from '@/lib/data';
-import { useProducts } from '@/context/ProductsContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useTranslation } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
@@ -15,7 +14,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useGalleryOverrides } from '@/lib/useGalleryOverrides';
 import styles from './TopRatedAsymmetricGrid.module.css';
 import { formatPriceDH } from '@/lib/format-price';
-import { selectReviewedProducts } from '@/lib/reviewed-products';
+import { homepageProductSelectionUrl, useHomepageProductSelection } from '@/lib/use-homepage-product-selection';
 
 const cleanTitle = (title: string) => {
   return title
@@ -26,38 +25,20 @@ const cleanTitle = (title: string) => {
 };
 
 
-export const TopRatedAsymmetricGrid: React.FC = () => {
+export const TopRatedAsymmetricGrid: React.FC<{ pinnedProductIds?: number[] }> = ({ pinnedProductIds }) => {
   const { language } = useTranslation();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { setSelectedProduct, triggerFlyToCart } = useUi();
-  const { products, isLoading } = useProducts();
 
   const { settings } = useSettings();
   const { getDisplayImage } = useGalleryOverrides();
   const hp = settings?.homepageSections;
 
   const showSection = hp?.showTopRated ?? true;
-  const [approvedReviews, setApprovedReviews] = React.useState<Array<{ productId: number; rating: number }>>([]);
-  React.useEffect(() => {
-    if (!showSection) return;
-    const controller = new AbortController();
-    // This public endpoint returns approved reviews only.
-    fetch('/api/reviews', { signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(data => {
-        if (!controller.signal.aborted && data?.success && Array.isArray(data.reviews)) {
-          setApprovedReviews(data.reviews);
-        }
-      })
-      .catch(() => { /* No unverified fallback on a review-service failure. */ });
-    return () => controller.abort();
-  }, [showSection]);
-
-  // Curated IDs never bypass the review requirement.
-  const topRatedProducts = React.useMemo(() => {
-    return selectReviewedProducts(products, approvedReviews, hp?.topRatedProductIds);
-  }, [products, approvedReviews, hp?.topRatedProductIds]);
+  const { products: topRatedProducts, isLoading } = useHomepageProductSelection(showSection
+    ? homepageProductSelectionUrl('top-rated', pinnedProductIds?.length ? pinnedProductIds : hp?.topRatedProductIds ?? [])
+    : null);
 
   if (isLoading || !showSection || topRatedProducts.length === 0) {
     return null;
@@ -84,7 +65,6 @@ export const TopRatedAsymmetricGrid: React.FC = () => {
     const title = cleanTitle(language === 'AR' ? product.name || product.title : product.nameFr || product.title);
     const favorite = isInWishlist(product.id);
     const discount = product.comparePrice > product.price ? Math.round((1 - product.price / product.comparePrice) * 100) : 0;
-    const unavailable = (product.stock ?? 0) <= 0;
     return (
       <article key={product.id} className={featured ? styles.featured : styles.card}>
         <button type="button" className={styles.favorite} aria-label={(language === 'AR' ? 'المفضلة: ' : 'Favoris : ') + title} aria-pressed={favorite} onClick={() => toggleWishlist(product)}>
@@ -110,9 +90,9 @@ export const TopRatedAsymmetricGrid: React.FC = () => {
               {product.comparePrice > product.price && <del>{formatPriceDH(product.comparePrice)}</del>}
               {discount > 0 && <span className={styles.discount}>-{discount}%</span>}
             </div>
-            <button type="button" className={`${styles.add} public-cta`} disabled={unavailable} onClick={e => handleQuickAdd(product, e)}>
+            <button type="button" className={`${styles.add} public-cta`} onClick={e => handleQuickAdd(product, e)}>
               <ShoppingCart size={18} aria-hidden="true" />
-              {unavailable ? (language === 'AR' ? 'غير متوفر' : 'Rupture de stock') : (language === 'AR' ? 'إضافة إلى السلة' : 'Ajouter au panier')}
+              {language === 'AR' ? 'إضافة إلى السلة' : 'Ajouter au panier'}
             </button>
           </div>
         </div>

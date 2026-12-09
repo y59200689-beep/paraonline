@@ -18,3 +18,17 @@ export function shouldBypassNextImageOptimization(src: string | null | undefined
     return false;
   }
 }
+
+/** Preserve stored filenames and use gallery photos when the cover is unavailable. */
+export function getProductImageSources(
+  cover: string | null | undefined,
+  gallery: readonly (string | null | undefined)[] = [],
+): string[] {
+  return [...new Set([cover, ...gallery].flatMap((source) => {
+    const src = source?.trim();
+    if (!src || src === PRODUCT_IMAGE_FALLBACK) return [];
+    if (/^\/\//.test(src)) return [`https:${src}`];
+    if (/^(images|uploads)\//.test(src)) return [`/${src}`];
+    return /^(\/|https?:\/\/)/i.test(src) ? [src] : [];
+  }))];
+}
