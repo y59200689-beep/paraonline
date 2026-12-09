@@ -1,99 +1,136 @@
 .bar {
-  --promo-pink: #f6abc4;
-  color: #f8f4f6;
-  background: #131517;
-  border-block-start: 1px solid #4a515a;
-  border-block-end: 1px solid #11161d;
+  --holiday-gold: #f4cc8d;
+  --holiday-border: #c9a671;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff9ea;
+  background: linear-gradient(90deg, #570909, #740b0e 19%, #4b0e0c 23%, #122318 27%, #102417 68%, #0b1a10);
 }
+
+.bar:dir(rtl) {
+  background: linear-gradient(270deg, #570909, #740b0e 19%, #4b0e0c 23%, #122318 27%, #102417 68%, #0b1a10);
+}
+
+/* The reference art appears only at the ends. The campaign and link are live text. */
+.bar::before, .bar::after {
+  position: absolute;
+  inset-block: 0;
+  z-index: -1;
+  background-image: url('/images/holiday-announcement-details.webp');
+  background-repeat: no-repeat;
+  background-size: auto 100%;
+  content: '';
+  pointer-events: none;
+}
+
+.bar::before {
+  left: 0;
+  width: 74px;
+  background-position: left center;
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
+}
+
+.bar::after {
+  right: 0;
+  width: 38px;
+  background-position: right center;
+  mask-image: linear-gradient(270deg, #000 70%, transparent);
+}
+
+.bar:dir(rtl)::before, .bar:dir(rtl)::after { display: none; }
 
 .inner {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 2.4vw, 38px);
-  max-width: 1536px;
-  min-height: 45px;
+  justify-content: space-between;
+  gap: clamp(9px, 1.85vw, 27px);
+  max-width: 1448px;
+  min-height: 54px;
   margin-inline: auto;
-  padding: 5px clamp(12px, 2vw, 30px);
-  font-size: clamp(12px, 1.05vw, 15px);
-  font-weight: 650;
+  padding-block: 4px;
+  padding-inline: clamp(22px, 5.5vw, 80px) clamp(16px, 2.9vw, 42px);
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: clamp(14px, 1.34vw, 19.5px);
+  font-weight: 400;
   line-height: 1.25;
 }
 
-.campaign, .benefit, .cta {
+.inner:dir(rtl) { font-family: var(--font-dm-sans), sans-serif; }
+
+.campaign, .message, .benefit, .cta {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(7px, .9vw, 14px);
   white-space: nowrap;
 }
 
 .campaign {
-  color: var(--promo-pink);
-  font-size: clamp(13px, 1.45vw, 21px);
-  font-weight: 850;
+  color: #ffefd3;
+  font-size: clamp(15px, 1.52vw, 22px);
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: .035em;
 }
 
 .message, .benefit {
-  border-inline-start: 1px solid #757981;
-  padding-inline-start: clamp(14px, 2.4vw, 38px);
+  border-inline-start: 1px solid var(--holiday-border);
+  padding-inline-start: clamp(10px, 2vw, 29px);
 }
 
-.message {
-  margin: 0;
-  text-wrap: balance;
-}
+.message { margin: 0; }
 
-.campaign svg, .benefit svg {
-  width: 1.3em;
-  height: 1.3em;
+.campaign svg, .message svg, .benefit svg {
+  width: 1.35em;
+  height: 1.35em;
   flex: none;
-  color: var(--promo-pink);
+  color: var(--holiday-gold);
+  stroke-width: 1.55;
 }
 
 .cta {
-  min-height: 34px;
-  padding: 5px 13px;
-  border: 1px solid #ffd2e0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffd1df, #f4a0bd);
-  color: #25141d;
-  font-weight: 800;
+  gap: 8px;
+  padding-inline: clamp(10px, 1vw, 15px);
+  font-family: var(--public-font-ui);
   text-decoration: none;
 }
 
-.cta:hover {
-  background: #ffd1df;
+.bar .cta:global(.public-cta) {
+  background: linear-gradient(180deg, #fff0cb, #dfb174);
+  color: #73130e;
 }
 
-.cta:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+.bar .cta:global(.public-cta):hover:not(:disabled) { background: #ffeac1; }
+.bar .cta:global(.public-cta):active:not(:disabled) { background: #dfb174; }
+.cta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cta svg { width: 1em; height: 1em; flex: none; }
+.inner:dir(rtl) .cta svg { transform: scaleX(-1); }
+
+@media (max-width: 1360px) {
+  .inner {
+    gap: clamp(8px, 1.55vw, 21px);
+    padding-inline: clamp(22px, 4.5vw, 61px) clamp(16px, 2.4vw, 33px);
+    font-size: clamp(13px, 1.24vw, 17px);
+  }
 }
 
-.cta svg {
-  width: 1.05em;
-  height: 1.05em;
+@media (max-width: 1140px) {
+  .editions { display: none; }
 }
 
-.inner:dir(rtl) .cta svg {
-  transform: rotate(180deg);
-}
-
-@media (max-width: 1080px) {
-  .stock { display: none; }
-}
-
-@media (max-width: 740px) {
+@media (max-width: 880px) {
   .benefit { display: none; }
 }
 
-@media (max-width: 520px) {
-  .message { display: none; }
-  .inner {
-    justify-content: space-between;
-    min-height: 54px;
-  }
-  .cta { min-height: 44px; }
+@media (max-width: 700px) {
+  .bar { background: linear-gradient(90deg, #690b0d, #681211 44%, #142719 68%, #0d2014); }
+  .bar:dir(rtl) { background: linear-gradient(270deg, #690b0d, #681211 44%, #142719 68%, #0d2014); }
+  .bar::before, .bar::after, .message { display: none; }
+  .inner { padding-inline: 12px; }
+  .campaign { font-size: clamp(13px, 4.15vw, 17px); }
+}
+
+@media (max-width: 359px) {
+  .inner { gap: 6px; padding-inline: 10px; }
+  .campaign { gap: 6px; white-space: normal; }
+  .cta { gap: 5px; padding-inline: 8px; }
 }

@@ -2,6 +2,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { AnnouncementBar } from '../components/Header/AnnouncementBar';
 import { DesktopActions } from '../components/Header/DesktopActions';
 import { SearchPill } from '../components/Header/SearchPill';
 
@@ -9,6 +10,18 @@ vi.mock('../components/Header/SearchDropdown', () => ({ SearchDropdown: () => nu
 afterEach(cleanup);
 
 describe('Redesigned desktop header', () => {
+  it('shows the festive announcement and links to the existing offers catalog', () => {
+    render(<AnnouncementBar language="FR" />);
+    expect(screen.getByRole('complementary', { name: 'Offres des fêtes' })).toBeTruthy();
+    expect(screen.getByText('Noël & Nouvel An')).toBeTruthy();
+    expect(screen.getByText('Éditions limitées')).toBeTruthy();
+    const message = screen.getByText('Des offres festives sur vos marques préférées');
+    expect(message.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    const offers = screen.getByRole('link', { name: 'Voir les offres' });
+    expect(offers.classList.contains('public-cta')).toBe(true);
+    expect(offers.getAttribute('href')).toBe('/products?category=offers');
+  });
+
   it('preserves account, cart and wishlist actions while removing the desktop wallet button', () => {
     const onCartOpen = vi.fn(), onWalletOpen = vi.fn(), onWishlistOpen = vi.fn();
     render(<DesktopActions language="FR" isRTL={false} cartCount={2} subtotal={26.4}
