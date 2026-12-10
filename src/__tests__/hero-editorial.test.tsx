@@ -31,13 +31,13 @@ it('keeps one fixed main image without carousel controls and preserves category 
   expect(push).toHaveBeenCalledWith('/products?category=coffrets');
   const offers = screen.getByRole('button', { name: 'Voir les offres' });
   expect(offers.closest('article')?.querySelector('img')?.getAttribute('src')).toBe('/images/hero-holiday-offers.webp');
-  expect(screen.getByRole('heading', { name: 'La magie opère.' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Promo de grandes marques' })).toBeTruthy();
   expect(screen.getByText(/De grandes marques/).textContent).toBe('De grandes marques pour vos cadeaux de fin d’année.');
   fireEvent.click(offers);
   expect(push).toHaveBeenCalledWith('/products?category=offers');
   const giftPacks = screen.getByRole('button', { name: 'Découvrir nos packs' });
   expect(giftPacks.closest('article')?.querySelector('img')?.getAttribute('src')).toBe('/images/hero-holiday-gift-wrap.webp');
-  expect(screen.getByRole('heading', { name: 'Nos Coffrets' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Nos Packs' })).toBeTruthy();
   expect(screen.getByText('Spécial fêtes')).toBeTruthy();
   expect(screen.getByText(/Des routines complètes/).textContent).toBe('Des routines complètes à offrir.');
   fireEvent.click(giftPacks);

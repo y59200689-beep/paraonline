@@ -9,7 +9,7 @@
 .eyebrow { display: block; color: #467f84; font-size: 9px; font-weight: 650; letter-spacing: .22em; text-transform: uppercase; line-height: 1.5; }
 .main h1 { font: 600 clamp(33px, 3.3vw, 54px)/.99 var(--font-heading); letter-spacing: -.045em; color: #103a42; margin: 15px 0; text-wrap: balance; }
 .mainCopy p { max-width: 390px; color: #244b55; font-size: 13px; line-height: 1.6; margin: 0 0 20px; text-wrap: pretty; }
-.cta { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 43px; padding: 11px 22px; border: 0; border-radius: var(--public-action-radius, 11px); background: #c85c6c; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 180ms ease, transform 180ms ease; }
+.cta { --brand-button-fill: #b74b57; display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 43px; padding: 11px 22px; border: 0; border-radius: var(--public-action-radius, 11px); background: #c85c6c; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 180ms ease, transform 180ms ease; }
 .cta svg { flex-shrink: 0; transition: transform 180ms ease; }
 .controls { position: absolute; inset-inline: 26px; bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dots { display: flex; align-items: center; }
@@ -98,10 +98,6 @@
   }
 }
 
-.holiday .cta {
-  --brand-button-fill: #B74B57;
-}
-
 .promotion { container-type: inline-size; background: #132e22; }
 
 .promotion .sideWash {
@@ -148,19 +144,13 @@
   color: #f9c4b2;
 }
 
+.promotion:dir(ltr) .smallCopy h2 { font-size: clamp(16px, 11.7cqw, 44px); }
+
 .promotion .smallCopy p {
   color: #fff;
   max-width: none;
   font: 500 clamp(12px, 5.8cqw, 21px)/1.24 var(--font-dm-sans), sans-serif;
   text-shadow: 0 1px 4px #0b201799;
-}
-
-.promotion .cta {
-  --brand-button-fill: #131517;
-}
-
-@media (hover: hover) {
-  .promotion .cta:global(.public-cta):hover:not(:disabled) { background: #343035; }
 }
 
 @media (max-width: 359px) {
@@ -207,8 +197,6 @@
   text-shadow: 0 1px 3px #21100d66;
   text-wrap: balance;
 }
-
-.summer .cta { --brand-button-fill: #b74b57; }
 
 .summer .image { object-position: center 58%; }
 
@@ -274,8 +262,6 @@
   border-radius: 999px;
   background: #fedabd;
 }
-
-.new .cta { --brand-button-fill: #b74b57; }
 
 @property --para-hero-outline-angle {
   syntax: '<angle>';

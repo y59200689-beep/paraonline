@@ -15,8 +15,8 @@ interface HeroProps { onOpenDiagnostic: () => void; onSelectCategory?: (category
 const defaults = [
   { titleFr: 'Découvrez nos offres du moment', titleAr: 'اكتشفي عروضنا الحالية', descFr: 'Une sélection de soins et de produits K-Beauty appréciés au Maroc, pour votre routine beauté.', descAr: 'مجموعة من منتجات العناية والجمال الكوري المختارة لروتينك اليومي.', ctaFr: 'Je profite des offres', ctaAr: 'اكتشفي الآن', tagFr: 'L’ÉVÉNEMENT BEAUTÉ DES FÊTES', tagAr: 'جمال · صحة · عناية', key: 'hero_bestsellers', image: '/images/hero-holiday-gifts.webp', category: 'offers' },
   { titleFr: 'Des coffrets. Des cadeaux.', titleAr: 'ثنائي العناية. ثنائي التوفير.', descFr: 'Vos essentiels beauté réunis pour les fêtes.', descAr: 'أساسيات الجمال في مجموعات بأسعار مخفضة.', ctaFr: 'Voir les packs', ctaAr: 'تصفحي المجموعات', tagFr: 'Les coffrets de Noël', tagAr: 'مجموعات بلاك فرايدي', key: 'hero_summersale', image: '/images/hero-holiday-packs.webp', category: 'coffrets' },
-  { titleFr: 'La magie opère.', titleAr: 'عروض الأسبوع', descFr: 'De grandes marques pour vos cadeaux de fin d’année.', descAr: 'منتجات مختارة بأسعار مميزة', ctaFr: 'Voir les offres', ctaAr: 'شاهدي المختارات', tagFr: 'À ne pas manquer', tagAr: '', key: 'hero_weeklypromo', image: '/images/hero-holiday-offers.webp', category: 'offers' },
-  { titleFr: 'Nos Coffrets', titleAr: 'مجموعاتنا', descFr: 'Des routines complètes à offrir.', descAr: 'روتين عناية متكامل بأسعار استثنائية.', ctaFr: 'Découvrir nos packs', ctaAr: 'اكتشفي مجموعاتنا', tagFr: 'Spécial fêtes', tagAr: 'بلاك فرايدي', key: 'hero_newarrivals', image: '/images/hero-holiday-gift-wrap.webp', category: 'coffrets' },
+  { titleFr: 'Promo de grandes marques', titleAr: 'عروض الأسبوع', descFr: 'De grandes marques pour vos cadeaux de fin d’année.', descAr: 'منتجات مختارة بأسعار مميزة', ctaFr: 'Voir les offres', ctaAr: 'شاهدي المختارات', tagFr: 'À ne pas manquer', tagAr: '', key: 'hero_weeklypromo', image: '/images/hero-holiday-offers.webp', category: 'offers' },
+  { titleFr: 'Nos Packs', titleAr: 'مجموعاتنا', descFr: 'Des routines complètes à offrir.', descAr: 'روتين عناية متكامل بأسعار استثنائية.', ctaFr: 'Découvrir nos packs', ctaAr: 'اكتشفي مجموعاتنا', tagFr: 'Spécial fêtes', tagAr: 'بلاك فرايدي', key: 'hero_newarrivals', image: '/images/hero-holiday-gift-wrap.webp', category: 'coffrets' },
 ];
 const legacyTitles = ['Nos Meilleures Ventes Produits', 'Nos meilleures ventes', "Offres d'Été", 'Promotion De La Semaine', 'Nouveaux Produits'];
 
@@ -86,7 +86,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDiagnostic }) => {
               {ar ? cards[index].tagAr : cards[index].tagFr}
             </span>
           ) : !ar && <span className={styles.eyebrow}>{cards[index].tagFr}</span>}
-          <h2>{ar ? cards[index].title : index === 2 ? <>La magie <span>opère.</span></> : <>Nos <span>Coffrets</span></>}</h2>
+          <h2>{ar ? cards[index].title : index === 2 ? <>Promo de <span>grandes marques</span></> : <>Nos <span>Packs</span></>}</h2>
           <p>{ar ? cards[index].description : index === 2
             ? <>De grandes marques<br /> pour vos cadeaux<br /> de fin d’année.</>
             : <>Des routines complètes<br /> à offrir.</>}</p>

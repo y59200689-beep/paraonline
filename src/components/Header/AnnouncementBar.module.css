@@ -88,20 +88,30 @@
 }
 
 .cta {
+  position: relative;
   gap: 8px;
+  padding-block: 6px;
   padding-inline: clamp(10px, 1vw, 15px);
   font-family: var(--public-font-ui);
   text-decoration: none;
 }
 
 .bar .cta:global(.public-cta) {
+  min-height: 34px;
   background: linear-gradient(180deg, #fff0cb, #dfb174);
   color: #73130e;
 }
 
+/* Keep a 44px tap area around the shorter button. */
+.cta::after {
+  position: absolute;
+  inset: -5px 0;
+  content: '';
+}
+
 .bar .cta:global(.public-cta):hover:not(:disabled) { background: #ffeac1; }
 .bar .cta:global(.public-cta):active:not(:disabled) { background: #dfb174; }
-.cta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.bar .cta:global(.public-cta):focus-visible { outline: 2px solid #73130e; outline-offset: -3px; }
 .cta svg { width: 1em; height: 1em; flex: none; }
 .inner:dir(rtl) .cta svg { transform: scaleX(-1); }
 
