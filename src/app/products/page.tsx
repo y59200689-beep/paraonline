@@ -16,6 +16,7 @@ import {
   buildCatalogPageHref,
   catalogPageRange,
   catalogCanonicalHref,
+  catalogPageTitle,
   CATALOG_PAGE_SIZE,
   isValidCatalogPageParam,
   normalizeCatalogRouteState,
@@ -204,13 +205,21 @@ async function loadCatalogPage(state: CatalogRouteState, percent: number) {
 
 const getCachedCatalogPage = unstable_cache(
   loadCatalogPage,
-  ['catalog-page-v3', process.env.NEXT_PUBLIC_SUPABASE_URL || 'unconfigured'],
+  ['catalog-page-v4', process.env.NEXT_PUBLIC_SUPABASE_URL || 'unconfigured'],
   { tags: [PUBLIC_CATALOG_CACHE_TAG], revalidate: 3600 }
 );
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const state = normalizeCatalogRouteState(await searchParams);
-  return { alternates: { canonical: catalogCanonicalHref(state) } };
+  const label = catalogPageTitle(state);
+  return {
+    alternates: { canonical: catalogCanonicalHref(state) },
+    ...(label && {
+      title: `${label} | Parapharmacie au Maroc`,
+      description: `Découvrez notre sélection de produits en ligne au Maroc — ${label}. Comparez les prix et consultez la disponibilité de chaque produit.`,
+    }),
+    ...(state.search && { robots: { index: false, follow: true } }),
+  };
 }
 
 export default async function ProductsPage({

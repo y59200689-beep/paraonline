@@ -142,3 +142,36 @@ export function buildCatalogPageHref(page: number, state: CatalogRouteState) {
 export function catalogCanonicalHref(state: CatalogRouteState) {
   return buildCatalogPageHref(state.page, state);
 }
+
+export function catalogPageTitle(state: CatalogRouteState) {
+  const labels = new Map([
+    ['solaire', 'Protection solaire'], ['bebe', 'Soins bébé'],
+    ['maquillage', 'Maquillage'], ['offers', 'Offres et coffrets'],
+    ['complements', 'Compléments alimentaires'],
+  ]);
+  const category = state.category === 'all' ? '' : labels.get(state.category)
+    ?? state.category.charAt(0).toUpperCase() + state.category.slice(1);
+  const selection = [category, state.vendors.join(', ') || state.brand, state.ingredient,
+    state.concern === 'all' ? '' : state.concern.replace(/[_-]/g, ' ')].filter(Boolean).join(' · ');
+  const title = state.search ? 'Résultats de recherche' : selection;
+  return state.page > 1 ? `${title || 'Catalogue'} — Page ${state.page}` : title;
+}
+
+// Link to the midpoints of the two subranges below this page in a balanced tree.
+export function catalogJumps(page: number, total: number) {
+  let low = 1;
+  let high = total;
+  if (page === 1) return [Math.floor((1 + total) / 2)];
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    if (page === mid) {
+      const children = [];
+      if (low < mid) children.push(Math.floor((low + mid - 1) / 2));
+      if (mid < high) children.push(Math.floor((mid + high + 1) / 2));
+      return children;
+    }
+    if (page < mid) high = mid - 1;
+    else low = mid + 1;
+  }
+  return [];
+}

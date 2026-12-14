@@ -45,14 +45,6 @@ const websiteJsonLd = {
   '@type': 'WebSite',
   name: 'Para Divine',
   url: SITE_URL,
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: {
-      '@type': 'EntryPoint',
-      urlTemplate: `${SITE_URL}/products?q={search_term_string}`,
-    },
-    'query-input': 'required name=search_term_string',
-  },
 };
 
 // Component Imports

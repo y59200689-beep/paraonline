@@ -3149,7 +3149,7 @@ export default function SettingsTab() {
                   { tag: 'sport',       labelFr: 'Sport',               defaultHref: '/products' },
                   { tag: 'masques',     labelFr: 'Masques',             defaultHref: '/products' },
                   { tag: 'homme',       labelFr: 'Homme',               defaultHref: '/products?category=homme' },
-                  { tag: 'bebe',        labelFr: 'Bébé',                defaultHref: '/products?category=bébé' },
+                  { tag: 'bebe',        labelFr: 'Bébé',                defaultHref: '/products?category=bebe' },
                 ].map(({ tag, labelFr, defaultHref }) => (
                   <div key={tag} className="space-y-1">
                     <label className={`text-[9px] font-bold uppercase tracking-wider ${adminTheme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>

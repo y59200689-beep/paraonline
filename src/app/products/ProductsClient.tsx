@@ -407,7 +407,11 @@ export default function ProductsClient({
                 {language === 'FR' ? 'Sélection beauté' : 'اختيارات الجمال'}
               </span>
               <h1 className="text-3xl sm:text-4xl font-extrabold font-heading tracking-tight text-white leading-none">
-                {language === 'FR' ? 'Le catalogue' : 'الكتالوج'}
+                {language === 'FR'
+                  ? (CATEGORIES_LIST.find(item => item.id === selectedCategory && item.id !== 'all')?.labelFR
+                    || (selectedCategory === 'all' ? 'Le catalogue' : categoryLabelFromId(selectedCategory)))
+                  : 'الكتالوج'}
+                {currentPage > 1 && ` — ${language === 'FR' ? 'Page' : 'الصفحة'} ${currentPage}`}
               </h1>
               <p className="text-slate-400 text-xs sm:text-sm font-light leading-relaxed">
                 {language === 'FR' 

@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import {
   buildCatalogPageHref,
+  catalogJumps,
   type CatalogRouteState,
 } from '@/lib/catalog-pagination';
 
@@ -27,6 +28,10 @@ export function CatalogPagination({
   const start = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
   const visiblePages = Array.from({ length: Math.min(5, totalPages) }, (_, index) => start + index);
   const end = visiblePages.at(-1) || 1;
+  for (const jump of catalogJumps(currentPage, totalPages)) {
+    if (jump > 1 && jump < totalPages && (jump < start || jump > end)) visiblePages.push(jump);
+  }
+  visiblePages.sort((a, b) => a - b);
   const isFrench = language === 'FR';
   const buttonClass = 'inline-flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-600 transition hover:border-primary/30 hover:text-primary dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300';
   const pageClass = 'inline-flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-xs font-black transition';

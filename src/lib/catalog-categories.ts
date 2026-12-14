@@ -207,7 +207,11 @@ export function catalogCategoryFilter(categoryId: string) {
   const synonyms = CATEGORY_FILTER_VARIANTS[canonical] || CATEGORY_FILTER_VARIANTS[normalized] || CATEGORY_FILTER_VARIANTS[rawClean.toLowerCase()] || [canonical];
   const allVariants = Array.from(new Set([rawClean, canonical, normalized, rawClean.toLowerCase(), ...synonyms])).filter(Boolean);
 
-  const extraClauses = canonical === 'coffrets' ? ['title.ilike.%coffret%', 'title.ilike.%pack%'] : [];
+  // Imported makeup items often have a product type only in their title.
+  const titleTerms = canonical === 'maquillage'
+    ? ['mascara', 'rouge à lèvres', 'rouge a levres', 'fond de teint', 'eyeliner', 'eye liner', 'blush', 'fard à paupières']
+    : canonical === 'coffrets' ? ['coffret', 'pack'] : [];
+  const extraClauses = titleTerms.map(term => `title.ilike.%${term}%`);
   return [...extraClauses, ...allVariants
     .flatMap((variant) => {
       const lower = variant.toLowerCase();
