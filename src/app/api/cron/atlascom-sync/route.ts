@@ -54,15 +54,16 @@ async function fetchAllProducts(signal: AbortSignal) {
   return products;
 }
 
-async function upsertInBatches(rows: any[], signal: AbortSignal) {
+async function writeInBatches<Row>(
+  rows: Row[],
+  write: (batch: Row[]) => PromiseLike<{ error: unknown }>,
+) {
   const batchSize = 500;
   let processed = 0;
 
   for (let index = 0; index < rows.length; index += batchSize) {
     const batch = rows.slice(index, index + batchSize);
-    const { error } = await supabase
-      .from('products')
-      .upsert(batch, { onConflict: 'id' }).abortSignal(signal);
+    const { error } = await write(batch);
 
     if (error) throw error;
     processed += batch.length;
@@ -155,7 +156,8 @@ async function runAtlascomSync(progress: SyncProgress, signal: AbortSignal) {
   let inserted = 0;
   let processed = 0;
   let skipped = 0;
-  const rowsToUpsert: any[] = [];
+  const rowsToUpdate: { id: number; sku: string; title: string; stock: number; supplier_price: number | null }[] = [];
+  const rowsToInsert = [];
   const productLogs: string[] = [];
 
   for (const articleXml of articleMatches) {
@@ -172,12 +174,13 @@ async function runAtlascomSync(progress: SyncProgress, signal: AbortSignal) {
 
     const stock = rawStock ? parseInt(rawStock, 10) : 0;
     const price = rawPrice ? parseFloat(rawPrice) : NaN;
+    const supplierPrice = Number.isFinite(price) && price > 0 ? price : null;
     const existing = productMap.get(sku.trim().toLowerCase());
 
     if (existing) {
-      const nextPrice = Number.isFinite(price) && price > 0
-        ? price
-        : Number(existing.price || existing.compare_price || existing.comparePrice || 0);
+      const nextPrice = existing.price_locked
+        ? existing.price
+        : supplierPrice ?? Number(existing.price || existing.compare_price || 0);
       const nextVendor = existing.vendor === 'Atlascom' ? '' : (existing.vendor ?? '');
       const nextRow = {
         ...existing,
@@ -186,7 +189,7 @@ async function runAtlascomSync(progress: SyncProgress, signal: AbortSignal) {
         name_fr: title,
         stock: Number.isFinite(stock) ? stock : 0,
         price: nextPrice,
-        compare_price: existing.compare_price ?? existing.comparePrice ?? nextPrice,
+        compare_price: existing.compare_price ?? nextPrice,
         vendor: nextVendor,
       };
 
@@ -194,7 +197,13 @@ async function runAtlascomSync(progress: SyncProgress, signal: AbortSignal) {
       if (productLog) {
         updated++;
         productLogs.push(productLog);
-        rowsToUpsert.push(nextRow);
+        rowsToUpdate.push({
+          id: existing.id,
+          sku: existing.sku,
+          title,
+          stock: nextRow.stock,
+          supplier_price: supplierPrice,
+        });
       } else {
         skipped++;
       }
@@ -206,8 +215,8 @@ async function runAtlascomSync(progress: SyncProgress, signal: AbortSignal) {
         title,
         name: title,
         name_fr: title,
-        price: Number.isFinite(price) && price > 0 ? price : 0,
-        compare_price: Number.isFinite(price) && price > 0 ? price : 0,
+        price: supplierPrice ?? 0,
+        compare_price: supplierPrice ?? 0,
         stock: Number.isFinite(stock) ? stock : 0,
         vendor: '',
         category: 'visage',
@@ -224,13 +233,19 @@ async function runAtlascomSync(progress: SyncProgress, signal: AbortSignal) {
         points: 0,
         status: 'draft',
       };
-      rowsToUpsert.push(nextRow);
+      rowsToInsert.push(nextRow);
       productLogs.push(atlascomProductLog(null, nextRow)!);
     }
   }
 
   progressStage(progress, 'enregistrement des produits');
-  const written = await upsertInBatches(rowsToUpsert, signal);
+  const writtenUpdates = await writeInBatches(rowsToUpdate, batch =>
+    supabase.rpc('update_atlascom_products', { updates: batch }).abortSignal(signal),
+  );
+  const writtenInserts = await writeInBatches(rowsToInsert, batch =>
+    supabase.from('products').insert(batch).abortSignal(signal),
+  );
+  const written = writtenUpdates + writtenInserts;
   logs.push(`Sync complete. Processed ${processed} rows. Updated ${updated}, inserted ${inserted}.`);
   logs.push(`Écriture : ${written} produits. Inchangés vérifiés : ${skipped}.`);
   logs.push(`Duration ${Math.max(1, Math.round((Date.now() - startedAt) / 1000))}s.`);

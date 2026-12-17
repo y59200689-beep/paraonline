@@ -3830,6 +3830,18 @@ export default function CatalogTab({ setCatalogStockFilter: propSetCatalogStockF
                           }`} 
                           required 
                         />
+                        <label className="flex items-start gap-2 cursor-pointer text-xs text-slate-600 dark:text-slate-300">
+                          <input
+                            type="checkbox"
+                            checked={productForm.priceLocked ?? false}
+                            onChange={(event) => setProductForm({ ...productForm, priceLocked: event.target.checked })}
+                            className="mt-0.5 accent-emerald-600"
+                          />
+                          <span>
+                            <span className="block font-semibold">Verrouiller le prix de vente</span>
+                            <span>Conserve le prix saisi lors de la synchronisation Atlascom.</span>
+                          </span>
+                        </label>
                       </div>
 
                       <div className="space-y-1.5">

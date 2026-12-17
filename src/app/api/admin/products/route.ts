@@ -305,6 +305,7 @@ export async function GET(request: Request) {
       image: item.image,
       images: item.images || [],
       price: Number(item.price),
+      priceLocked: item.price_locked === true,
       comparePrice: Number(item.compare_price || item.price),
       category: item.category,
       categories: Array.isArray(item.categories) && item.categories.length > 0
@@ -387,6 +388,7 @@ export async function POST(request: Request) {
       image: productData.image || '',
       images: Array.isArray(productData.images) ? productData.images : (productData.image ? [productData.image] : []),
       price: Number(productData.price) || 0,
+      ...(typeof productData.priceLocked === 'boolean' ? { price_locked: productData.priceLocked } : {}),
       compare_price: Number(productData.comparePrice || productData.price) || 0,
       category: categories[0],
       categories,
@@ -462,6 +464,7 @@ export async function PUT(request: Request) {
       image: productData.image,
       images: Array.isArray(productData.images) ? productData.images : [productData.image],
       price: Number(productData.price) || 0,
+      ...(typeof productData.priceLocked === 'boolean' ? { price_locked: productData.priceLocked } : {}),
       compare_price: Number(productData.comparePrice || productData.price) || 0,
       category: categories[0],
       categories,

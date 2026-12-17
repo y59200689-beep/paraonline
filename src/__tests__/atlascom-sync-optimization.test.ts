@@ -8,13 +8,20 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/cron-auth', () => ({ requireCronSecret: () => null }));
 vi.mock('@/lib/atlascom-request', () => ({ fetchAtlascomXml: vi.fn(async (_url, options) =>
   options.headers.SOAPAction.endsWith('generateTOKEN') ? '<generateTOKENResult>fixture</generateTOKENResult>' : state.articles) }));
-vi.mock('@/lib/supabase', () => ({ supabaseAdmin: { from: (table: string) => {
+vi.mock('@/lib/supabase', () => ({ supabaseAdmin: {
+  rpc: (_name: string, { updates }: { updates: Row[] }) => ({
+    abortSignal: async () => {
+      state.writes.push(...updates);
+      return { error: null };
+    },
+  }),
+  from: (table: string) => {
   let from = 0; let to = 999; let write: Row[] | undefined; let log: Row | undefined;
   const q: any = {};
   q.select = () => q;
   q.order = (...args: unknown[]) => { state.ordered.push(args); return q; };
   q.range = (start: number, end: number) => { from = start; to = end; return q; };
-  q.upsert = (rows: Row[]) => { write = rows; return q; };
+  q.insert = (rows: Row[]) => { write = rows; return q; };
   q.update = (row: Row) => { log = row; return q; };
   q.eq = () => q;
   q.abortSignal = async () => {
@@ -49,7 +56,7 @@ describe('full-catalog Atlascom checks with changed-row writes', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ processed: 3, updated: 1, inserted: 1, skipped: 1, written: 2 });
     expect(state.writes.map(row => row.id)).toEqual([2, 3]);
-    expect(state.writes[0]).toEqual({ ...product(2), stock: 5 });
+    expect(state.writes[0]).toEqual({ id: 2, sku: 'SKU-2', title: 'Name 2', stock: 5, supplier_price: 99 });
     expect(state.writes[1]).toMatchObject({ sku: 'SKU-3', price: 125, stock: 7, status: 'draft' });
     expect(state.logs).toContain('Inchangés vérifiés : 1');
   });
@@ -61,12 +68,22 @@ describe('full-catalog Atlascom checks with changed-row writes', () => {
   it('still writes null-to-zero stock cleanup instead of treating unknown stock as unchanged', async () => {
     state.products = [{ ...product(1), stock: null, vendor: null }]; state.articles = article(1, 0);
     expect(await (await run()).json()).toMatchObject({ updated: 1, skipped: 0, written: 1 });
-    expect(state.writes[0]).toMatchObject({ stock: 0, vendor: '' });
+    expect(state.writes[0]).toMatchObject({ stock: 0 });
     expect(state.logs).toContain('Stock : non renseigné → 0');
   });
   it('does not round away a supplier price change', async () => {
     state.products = [product(1)]; state.articles = article(1, 3, 98.986);
-    await run(); expect(state.writes[0].price).toBe(98.986);
+    await run(); expect(state.writes[0].supplier_price).toBe(98.986);
+  });
+  it('ignores supplier-only price changes for locked products but still syncs stock', async () => {
+    state.products = [{ ...product(1), price: 120, price_locked: true }];
+    state.articles = article(1, 3, 100);
+    expect(await (await run()).json()).toMatchObject({ updated: 0, skipped: 1, written: 0 });
+
+    state.articles = article(1, 5, 100);
+    expect(await (await run()).json()).toMatchObject({ updated: 1, skipped: 0, written: 1 });
+    expect(state.writes[0]).toMatchObject({ stock: 5, supplier_price: 100 });
+    expect(state.logs).not.toContain('Prix :');
   });
   it('does not write or infer new products from a failed catalog page', async () => {
     state.products = Array.from({ length: 1001 }, (_, i) => product(i + 1));
