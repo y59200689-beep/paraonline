@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
     title: 'Para Divine | Parapharmacie & K-Beauty',
     description: 'Soins, maquillage et produits K-Beauty avec livraison au Maroc.',
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
+    images: [{ url: '/og-image.webp', width: 1024, height: 1024 }],
   },
 };
 

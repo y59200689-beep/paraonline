@@ -10,6 +10,7 @@ it('preserves footer logo, policy destinations, and the diagnostic action', () =
   const diagnostic = vi.fn();
   render(<StorefrontFooter onDiagnostic={diagnostic} />);
   expect(screen.getByAltText('Para Divine').getAttribute('src')).toContain('para-divine-footer-logo');
+  expect(screen.getByRole('link', { name: 'Conseils beauté' }).getAttribute('href')).toBe('/advice');
   expect(screen.getByRole('link', { name: 'Conditions de Vente' }).getAttribute('href')).toBe('/politiques/conditions-vente');
   fireEvent.click(screen.getByRole('button', { name: 'Dermo-Diagnostic IA' }));
   expect(diagnostic).toHaveBeenCalledOnce();

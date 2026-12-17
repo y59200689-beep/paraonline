@@ -51,6 +51,15 @@ async function verifySessionToken(token: string): Promise<any> {
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Crawlers can mistake React's streaming delimiters for links. Keep these
+  // misses out of the storefront layout and its database reads.
+  if (path === '/$' || path === '/&') {
+    return new NextResponse(null, {
+      status: 404,
+      headers: { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'public, max-age=3600' },
+    });
+  }
+
   const productMatch = /^\/products\/([^/]+)$/.exec(path);
   if (productMatch) {
     const id = productMatch[1];
@@ -94,9 +103,8 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// Match all routes starting with /admin
 export const config = {
-  matcher: ['/admin/:path*', '/products/:id'],
+  matcher: ['/admin/:path*', '/products/:id', '/$', '/&'],
 };
 
 export default proxy;

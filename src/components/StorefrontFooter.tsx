@@ -34,6 +34,7 @@ export const StorefrontFooter = ({ onDiagnostic, showIntro = true }: { onDiagnos
     ['/products?concern=acne', 'Acné & Imperfections', 'حب الشباب والشوائب'],
     ['/products?category=corps', 'Soins du corps', 'العناية بالجسم'],
     ['/products?category=cheveux', 'Soins des cheveux', 'العناية بالشعر'],
+    ['/advice', 'Conseils beauté', 'نصائح الجمال'],
   ];
   return <footer id="footer" className={styles.footer} dir={ar ? 'rtl' : 'ltr'}>
     <div className={styles.botanical} aria-hidden="true"><i /><i /><i /><i /></div>

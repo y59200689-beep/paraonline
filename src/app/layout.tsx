@@ -74,11 +74,11 @@ const fallbackMetadata: Metadata = {
       'Parapharmacie en ligne au Maroc : dermo-cosmétique, K-Beauty, diagnostic personnalisé et livraison confirmée avant commande.',
     images: [
       {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
+        url: '/og-image.webp',
+        width: 1024,
+        height: 1024,
         alt: `${SITE_NAME} — Parapharmacie & K-Beauty au Maroc`,
-        type: 'image/jpeg',
+        type: 'image/webp',
       },
     ],
   },
@@ -87,7 +87,7 @@ const fallbackMetadata: Metadata = {
     title: `${SITE_NAME} | Parapharmacie & K-Beauty`,
     description:
       'Parapharmacie en ligne au Maroc : dermo-cosmétique, K-Beauty, diagnostic personnalisé et livraison confirmée avant commande.',
-    images: ['/og-image.jpg'],
+    images: ['/og-image.webp'],
   },
   icons: {
     icon: '/favicon.ico',
@@ -101,12 +101,12 @@ export async function generateMetadata(): Promise<Metadata> {
     const settings = await getMergedPublicSettings();
     const title = settings.seoDefaultTitleFr || (fallbackMetadata.title as { default: string }).default;
     const description = settings.seoDefaultDescFr || fallbackMetadata.description;
-    const image = settings.ogDefaultImage || '/og-image.jpg';
+    const image = settings.ogDefaultImage || '/og-image.webp';
     return {
       ...fallbackMetadata,
       title: { default: title, template: `%s | ${SITE_NAME}` },
       description,
-      openGraph: { ...fallbackMetadata.openGraph, title, description, images: [{ url: image, width: 1200, height: 630, alt: title }] },
+      openGraph: { ...fallbackMetadata.openGraph, title, description, images: [{ url: image, alt: title }] },
       twitter: { ...fallbackMetadata.twitter, title, description, images: [image] },
     };
   } catch {
