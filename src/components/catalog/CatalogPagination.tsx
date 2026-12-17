@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-r
 import {
   buildCatalogPageHref,
   catalogJumps,
+  catalogPageGroups,
   type CatalogRouteState,
 } from '@/lib/catalog-pagination';
 
@@ -33,6 +34,9 @@ export function CatalogPagination({
   }
   visiblePages.sort((a, b) => a - b);
   const isFrench = language === 'FR';
+  const groups = totalPages > 30 && buildCatalogPageHref(1, routeState) === '/products'
+    ? catalogPageGroups(currentPage, totalPages)
+    : null;
   const buttonClass = 'inline-flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-600 transition hover:border-primary/30 hover:text-primary dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300';
   const pageClass = 'inline-flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-xs font-black transition';
 
@@ -114,6 +118,30 @@ export function CatalogPagination({
             </a>
           )}
         </div>
+        {groups && (
+          <details className="w-full max-w-2xl text-sm text-slate-700 dark:text-slate-200">
+            <summary className="cursor-pointer py-2 text-center font-semibold">
+              {isFrench ? 'Accès rapide aux pages' : 'الوصول السريع إلى الصفحات'}
+            </summary>
+            <div className="grid grid-cols-3 gap-1.5 py-2 sm:grid-cols-5" dir="ltr">
+              {groups.starts.map(first => (
+                <a key={first} href={buildCatalogPageHref(first, routeState)}
+                  className={buttonClass} aria-current={first === groups.start ? 'true' : undefined}>
+                  {first}–{Math.min(first + groups.size - 1, totalPages)}
+                </a>
+              ))}
+            </div>
+            <p className="mt-2 text-center font-semibold">
+              {isFrench ? 'Pages' : 'الصفحات'} <bdi>{groups.start}–{groups.pages.at(-1)}</bdi>
+            </p>
+            <div className="flex flex-wrap justify-center gap-1.5 py-2" dir="ltr">
+              {groups.pages.map(page => page === currentPage
+                ? <span key={page} className={`${pageClass} bg-primary text-white`}>{page}</span>
+                : <a key={page} href={buildCatalogPageHref(page, routeState)} className={buttonClass}>{page}</a>
+              )}
+            </div>
+          </details>
+        )}
       </div>
     </nav>
   );

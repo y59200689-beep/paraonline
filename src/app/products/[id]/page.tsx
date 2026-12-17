@@ -2,6 +2,8 @@ import { getStorewidePromotion } from '@/lib/get-storewide-promotion';
 import { applyStorewidePromotion } from '@/lib/storewide-promotion';
 import { getPublicReviewStats } from '@/lib/public-review-stats';
 import { cache } from 'react';
+import { productBrand, productSummary } from '@/lib/product-details';
+import { getProductImageSources } from '@/lib/public-images';
 import { Product } from '@/lib/data';
 import { supabaseAdmin as supabase } from '@/lib/supabase-server';
 import ProductDetailClient from './ProductDetailClient';
@@ -11,7 +13,7 @@ import type { Metadata } from 'next';
 export const dynamicParams = true;
 export const revalidate = 3600;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://paradivine.ma';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://paradivine.ma').replace(/\/$/, '');
 const SITE_NAME = 'Para Divine';
 
 function rowToProduct(item: any): Product {
@@ -22,7 +24,7 @@ function rowToProduct(item: any): Product {
     nameFr: (item.name_fr as string) || undefined,
     vendor: item.vendor as string,
     image: item.image as string,
-    images: (item.images as string[]) || [],
+    images: Array.isArray(item.images) ? item.images.filter((image: unknown) => typeof image === 'string') : [],
     price: Number(item.price),
     comparePrice: Number(item.compare_price || item.price),
     category: item.category as string,
@@ -33,7 +35,7 @@ function rowToProduct(item: any): Product {
     ingredients: (item.ingredients as string) || '',
     usage: (item.usage as string) || '',
     stock: item.stock != null ? Number(item.stock) : 100,
-    sku: (item.sku as string) || undefined,
+    sku: String(item.sku ?? '').trim() || undefined,
     points: item.points != null ? Number(item.points) : 0,
     status: item.status === 'live' ? 'live' : 'draft',
     isFaceProduct: item.is_face_product === true || [item.category, ...(Array.isArray(item.categories) ? item.categories : [])]
@@ -59,24 +61,25 @@ const getReviewStats = cache(() => getPublicReviewStats().catch(() => null));
 const getProduct = cache(async (id: string): Promise<Product | null> => {
   if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1 || Number(id) > 2147483647) notFound();
   try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .eq('id', Number(id))
-      .eq('status', 'live')
-      .maybeSingle();
-    
-    if (error) throw error;
-    if (!data) return null;
-    const [percent, stats] = await Promise.all([
+    const [{ data, error }, percent, stats] = await Promise.all([
+      supabase.from('products').select('*')
+        .eq('id', Number(id)).eq('status', 'live').maybeSingle(),
       getPromotion(),
       getReviewStats(),
     ]);
+    if (error) throw error;
+    if (!data) return null;
     return { ...applyStorewidePromotion(rowToProduct(data), percent), ...(stats?.[String(data.id)] || { rating: 0, reviews: 0 }) };
   } catch {
     throw new Error('Unable to load product.');
   }
 });
+
+function productImages(product: Product) {
+  return getProductImageSources(product.image, product.images)
+    .filter(src => src !== '/')
+    .map(src => src.startsWith('/') ? SITE_URL + src : src);
+}
 
 export async function generateMetadata({ params }: { params: any }): Promise<Metadata> {
   const resolvedParams = await params;
@@ -84,18 +87,15 @@ export async function generateMetadata({ params }: { params: any }): Promise<Met
   if (!product) return {};
 
   const productName = product.nameFr || product.title;
-  const description = (product.description || '').substring(0, 160) ||
-    `Achetez ${productName} de ${product.vendor} sur Para Divine`;
+  const summary = productSummary(product).replace(/\s+/g, ' ');
+  const description = summary.length <= 160 ? summary : summary.slice(0, 159).replace(/\s+\S*$/, '') + '…';
   const productUrl = `${SITE_URL}/products/${Number(resolvedParams.id)}`;
-  // Resolve image: absolute URL if it starts with http, else prepend site URL
-  const imageUrl = product.image?.startsWith('http')
-    ? product.image
-    : `${SITE_URL}${product.image}`;
+  const imageUrl = productImages(product)[0] || `${SITE_URL}/og-image.webp`;
 
   return {
     title: productName,
     description,
-    keywords: [productName, product.vendor, product.category, 'parapharmacie maroc', 'k-beauty'],
+    keywords: [productName, productBrand(product) || '', product.category].filter(Boolean),
     alternates: { canonical: `/products/${Number(resolvedParams.id)}` },
     robots: { index: true, follow: true },
     openGraph: {
@@ -103,21 +103,13 @@ export async function generateMetadata({ params }: { params: any }): Promise<Met
       locale: 'fr_MA',
       url: productUrl,
       siteName: SITE_NAME,
-      title: `${productName} — ${product.vendor}`,
+      title: productName,
       description,
-      images: [
-        {
-          url: imageUrl,
-          width: 800,
-          height: 800,
-          alt: productName,
-          type: 'image/jpeg',
-        },
-      ],
+      images: [{ url: imageUrl, alt: productName }],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${productName} — ${product.vendor}`,
+      title: productName,
       description,
       images: [imageUrl],
     },
@@ -128,25 +120,18 @@ export async function generateMetadata({ params }: { params: any }): Promise<Met
 function buildProductJsonLd(product: Product, id: string) {
   const productName = product.nameFr || product.title;
   const productUrl = `${SITE_URL}/products/${id}`;
-  const imageUrl = product.image?.startsWith('http')
-    ? product.image
-    : `${SITE_URL}${product.image}`;
-  const allImages = [imageUrl, ...(product.images || []).map((img) =>
-    img.startsWith('http') ? img : `${SITE_URL}${img}`
-  )];
+  const images = productImages(product);
+  const brand = productBrand(product);
 
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: productName,
-    ...(product.description?.trim() ? { description: product.description.trim() } : {}),
-    image: allImages,
+    description: productSummary(product),
+    ...(images.length ? { image: images } : {}),
     url: productUrl,
     sku: product.sku || `SKU-${product.id}`,
-    brand: {
-      '@type': 'Brand',
-      name: product.vendor,
-    },
+    ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
     offers: {
       '@type': 'Offer',
       url: productUrl,
@@ -219,7 +204,7 @@ export default async function ProductPage({ params }: { params: any }) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <ProductDetailClient product={product} relatedProducts={relatedProducts} />
     </>

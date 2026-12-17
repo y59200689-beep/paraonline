@@ -39,3 +39,28 @@ describe('product detail database boundary', () => {
   it('does not convert metadata query failures to missing metadata', async () => { state.error = { code: '42501' }; await expect(generateMetadata(request())).rejects.toThrow('Unable to load product.'); });
   it('does not pass buying cost to the client', async () => { state.data = { ...state.data, buying_cost: 42 }; const output = await ProductPage(request()); expect(output.props.children[1].props.product).not.toHaveProperty('buyingCost'); });
 });
+
+describe('product discovery metadata', () => {
+  it('avoids hollow brand labels and homepage image URLs on sparse imports', async () => {
+    state.data = { ...state.data, vendor: '', image: '', images: [null, ''], sku: 'AB-7', stock: 0 };
+    const metadata = await generateMetadata(request());
+    expect(metadata.description).toContain('85.00 DH');
+    expect(metadata.description).toContain('Rupture de stock');
+    expect(metadata.description).toContain('AB-7');
+    expect(metadata.openGraph?.images).toMatchObject([{ url: 'https://paradivine.ma/og-image.webp' }]);
+    const page = await ProductPage(request());
+    const schema = JSON.parse(page.props.children[0].props.dangerouslySetInnerHTML.__html);
+    expect(schema).not.toHaveProperty('brand');
+    expect(schema).not.toHaveProperty('image');
+    expect(schema.description).toBe(metadata.description);
+  });
+  it('keeps authored descriptions, deduplicates images and escapes script tags', async () => {
+    state.data = { ...state.data, description: 'Soin </script> & crème', image: '', images: ['uploads/a.webp', '/uploads/a.webp'] };
+    const page = await ProductPage(request());
+    const raw = page.props.children[0].props.dangerouslySetInnerHTML.__html;
+    expect(raw).not.toContain('</script>');
+    expect(JSON.parse(raw)).toMatchObject({
+      description: 'Soin </script> & crème', image: ['https://paradivine.ma/uploads/a.webp'],
+    });
+  });
+});

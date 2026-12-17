@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CatalogPagination } from '@/components/catalog/CatalogPagination';
@@ -182,4 +183,24 @@ describe('catalog pagination URLs and ranges', () => {
       return page >= 1 && page <= 660;
     })).toBe(true);
   });
+});
+
+it('links all 672 catalogue pages within two steps using server-rendered anchors', () => {
+  const targets = (page: number) => {
+    const container = document.createElement('div');
+    container.innerHTML = renderToStaticMarkup(
+      <CatalogPagination
+        pagination={{ total: 16115, page, limit: 24, totalPages: 672 }}
+        routeState={normalizeCatalogRouteState({ page: String(page) })}
+        language="FR"
+      />,
+    );
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('details a')];
+    const pages = links.map(link => Number(new URL(link.href).searchParams.get('page') || '1'));
+    expect(pages.length).toBeLessThanOrEqual(52);
+    return pages;
+  };
+  const first = targets(1);
+  const reached = new Set([1, ...first, ...first.flatMap(targets)]);
+  expect([...reached].sort((a, b) => a - b)).toEqual(Array.from({ length: 672 }, (_, i) => i + 1));
 });

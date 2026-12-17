@@ -17,6 +17,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { isCommerceFeatureEnabled } from '@/lib/feature-flags';
 import { isDiagnosticProductEligible } from '@/lib/diagnostic-eligibility';
+import { productBrand, productVolume } from '@/lib/product-details';
 import { getCatalogReturnLocation } from '@/lib/catalog-return-location';
 import { getProductImageSources, PRODUCT_IMAGE_FALLBACK, shouldBypassNextImageOptimization } from '@/lib/public-images';
 
@@ -39,6 +40,8 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const isRTL = language === 'AR';
+  const brand = productBrand(product);
+  const volume = productVolume(product);
   const isFavorite = isInWishlist(product.id);
   const lowStockThreshold = settings.lowStockThreshold || 5;
   const productRedesign = isCommerceFeatureEnabled('productRedesign');
@@ -528,7 +531,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
 
         {productRedesign && (
           <div className="mb-5 lg:hidden">
-            <p data-product-brand className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">{product.vendor}</p>
+            {brand && <p data-product-brand className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">{brand}</p>}
             <h1 className="mt-1.5 text-2xl font-black leading-tight tracking-[-0.03em] text-slate-950">
               {language === 'FR' ? (product.nameFr || product.title) : product.title}
             </h1>
@@ -655,9 +658,9 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             {/* Basic metadata */}
             <div className={`space-y-4 ${productRedesign ? 'max-lg:hidden' : ''}`}>
               <div className="flex items-center justify-between">
-                <span data-product-brand className="px-3.5 py-1 bg-amber-50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400 text-[10px] font-black uppercase tracking-wider rounded-lg border border-amber-200/40">
-                  {product.vendor}
-                </span>
+                {brand && <span data-product-brand className="px-3.5 py-1 bg-amber-50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400 text-[10px] font-black uppercase tracking-wider rounded-lg border border-amber-200/40">
+                  {brand}
+                </span>}
                 <button 
                   onClick={shareProduct}
                   className="p-2.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
@@ -1006,7 +1009,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
               >
                 <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2.5">
                   <Award className="w-4.5 h-4.5 text-primary" />
-                  {language === 'FR' ? 'Description & Caractéristiques' : 'تفاصيل المنتج'}
+                  {isRTL ? 'تفاصيل المنتج' : product.description?.trim() ? 'Description & Caractéristiques' : 'Caractéristiques du produit'}
                 </span>
                 <div className={`transition-transform duration-300 ${descOpen ? 'rotate-180' : ''}`}>
                   <ChevronDown className="w-4.5 h-4.5" />
@@ -1019,7 +1022,26 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
               >
                 <div className="overflow-hidden">
                   <div className="px-6 pb-6 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-4">
-                    <p>{product.description?.trim() || (language === 'FR' ? 'La description détaillée de ce produit n’est pas encore renseignée. Contactez-nous pour des informations complémentaires avant votre achat.' : 'الوصف التفصيلي غير متوفر حالياً. تواصلي معنا للمزيد من المعلومات قبل الشراء.')}</p>
+                    {product.description?.trim() && <p className="mb-4 whitespace-pre-line">{product.description.trim()}</p>}
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+                      {product.sku && <>
+                        <dt>{isRTL ? 'مرجع المنتج' : 'Référence'}</dt>
+                        <dd className="font-semibold"><bdi>{product.sku}</bdi></dd>
+                      </>}
+                      {brand && <>
+                        <dt>{isRTL ? 'العلامة التجارية' : 'Marque'}</dt>
+                        <dd className="font-semibold">{brand}</dd>
+                      </>}
+                      {volume && <>
+                        <dt>{isRTL ? 'الحجم' : 'Contenance'}</dt>
+                        <dd className="font-semibold"><bdi>{volume.ml} ml</bdi></dd>
+                        <dt>{isRTL ? 'السعر لكل 100 مل' : 'Prix pour 100 ml'}</dt>
+                        <dd className="font-semibold"><bdi>{convertPrice(volume.per100)}</bdi></dd>
+                      </>}
+                      <dt>{isRTL ? 'التوفر' : 'Disponibilité'}</dt>
+                      <dd className="font-semibold">{Number(product.stock) > 0
+                        ? (isRTL ? 'متوفر' : 'En stock') : (isRTL ? 'غير متوفر' : 'Rupture de stock')}</dd>
+                    </dl>
                   </div>
                 </div>
               </div>

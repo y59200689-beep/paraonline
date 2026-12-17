@@ -143,6 +143,16 @@ export function catalogCanonicalHref(state: CatalogRouteState) {
   return buildCatalogPageHref(state.page, state);
 }
 
+// The first page of each range links to all its members. From the catalogue
+// entrance even the last product is at most two page jumps and one card away.
+export function catalogPageGroups(current: number, total: number) {
+  const size = Math.ceil(Math.sqrt(total));
+  const starts = Array.from({ length: Math.ceil(total / size) }, (_, i) => 1 + i * size);
+  const start = 1 + Math.floor((current - 1) / size) * size;
+  const pages = Array.from({ length: Math.min(size, total - start + 1) }, (_, i) => start + i);
+  return { starts, start, pages, size };
+}
+
 export function catalogPageTitle(state: CatalogRouteState) {
   const labels = new Map([
     ['solaire', 'Protection solaire'], ['bebe', 'Soins bébé'],
